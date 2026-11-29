@@ -1,4 +1,4 @@
-# Prisoner's Dilemma Arcade 🕹️
+# Prisoner's Dilemma Arcade 
 
 A retro arcade Roblox game built on the **Iterated Prisoner's Dilemma**, the best-known model in game theory for trust and cooperation. You play against AI opponents that use classic strategies, including a **Q-learning agent that keeps learning from every match played on the server**.
 
