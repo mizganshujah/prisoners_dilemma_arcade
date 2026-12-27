@@ -8,6 +8,8 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("GameConfig"))
 local Strategies = require(Shared:WaitForChild("Strategies"))
 local MatchEngine = require(Shared:WaitForChild("MatchEngine"))
+local Evolution = require(Shared:WaitForChild("Evolution"))
+local EVO = Config.EVOLUTION
 
 -- Pure arcade-screen game: no avatars needed
 Players.CharacterAutoLoads = false
@@ -31,14 +33,75 @@ local RoundResult = makeRemote("RemoteEvent", "RoundResult")
 local MatchOver = makeRemote("RemoteEvent", "MatchOver")
 local GetStrategies = makeRemote("RemoteFunction", "GetStrategies")
 local RunTournament = makeRemote("RemoteFunction", "RunTournament")
+local GetEvolution = makeRemote("RemoteFunction", "GetEvolution")
+local EvolutionUpdate = makeRemote("RemoteEvent", "EvolutionUpdate")
 
 -- State -------------------------------------------------------------------
 local MYSTERY = "Mystery"
+local ECOSYSTEM = "Ecosystem"
 local sharedBrain = {} -- the Q-Learner's Q-table, shared by every match on this server
 local matches = {} -- [player] = match state
 local lastMoveTime = {} -- [player] = os.clock()
 local lastTournament = {} -- [player] = os.clock()
 local rng = Random.new()
+
+-- Evolution ecosystem ----------------------------------------------------
+-- Every player's real choices feed one shared model of "how humans play",
+-- which competes in the ecosystem as its own species.
+local humanProfile = Evolution.newProfile()
+local humansDef = Strategies.makeReactive(EVO.HUMANS, "Every player on this server, modelled from their real moves.", function()
+	return Evolution.profileProbs(humanProfile)
+end)
+
+local species = {}
+for _, def in ipairs(Strategies.list) do
+	table.insert(species, def)
+end
+table.insert(species, humansDef)
+
+local ecosystem = Evolution.new({
+	species = species,
+	engine = MatchEngine,
+	payoff = Config.PAYOFF,
+	config = EVO,
+})
+local nextGenerationAt = os.clock() + EVO.GENERATION_SECONDS
+local humanFitnessAtEraStart = nil
+
+local function evolutionSnapshot()
+	local snap = ecosystem:snapshot()
+	local probs = Evolution.profileProbs(humanProfile)
+	local hi = ecosystem:indexOf(EVO.HUMANS)
+	if snap.eraProgress == 0 or humanFitnessAtEraStart == nil then
+		humanFitnessAtEraStart = ecosystem.fitness[hi]
+	end
+	snap.secondsToNext = math.max(0, nextGenerationAt - os.clock())
+	snap.generationSeconds = EVO.GENERATION_SECONDS
+	snap.human = {
+		first = probs.first,
+		afterC = probs.afterC,
+		afterD = probs.afterD,
+		closest = Evolution.classifyReactive(probs),
+		share = ecosystem.shares[hi],
+		fitness = ecosystem.fitness[hi],
+		fitnessAtEraStart = humanFitnessAtEraStart,
+	}
+	return snap
+end
+
+GetEvolution.OnServerInvoke = function()
+	return evolutionSnapshot()
+end
+
+task.spawn(function()
+	while true do
+		task.wait(EVO.GENERATION_SECONDS)
+		Evolution.decayProfile(humanProfile, EVO.HUMAN_MEMORY)
+		ecosystem:step()
+		nextGenerationAt = os.clock() + EVO.GENERATION_SECONDS
+		EvolutionUpdate:FireAllClients(evolutionSnapshot())
+	end
+end)
 
 -- Leaderstats -------------------------------------------------------------
 Players.PlayerAdded:Connect(function(player)
@@ -76,9 +139,17 @@ StartMatch.OnServerEvent:Connect(function(player, strategyName)
 		return
 	end
 
-	local mystery = strategyName == MYSTERY
+	local mystery = strategyName == MYSTERY or strategyName == ECOSYSTEM
+	local isEcosystem = strategyName == ECOSYSTEM
 	local def
-	if mystery then
+	local noise = 0
+	if isEcosystem then
+		-- your opponent is drawn from the CURRENT population, and plays under this era's noise
+		def = ecosystem:sample(function()
+			return rng:NextNumber()
+		end, { [EVO.HUMANS] = true })
+		noise = (ecosystem:eraInfo()).noise
+	elseif strategyName == MYSTERY then
 		def = Strategies.list[rng:NextInteger(1, #Strategies.list)]
 	else
 		def = Strategies.byName[strategyName]
@@ -98,6 +169,8 @@ StartMatch.OnServerEvent:Connect(function(player, strategyName)
 		def = def,
 		agent = agent,
 		mystery = mystery,
+		ecosystem = isEcosystem,
+		noise = noise,
 		playerHist = {},
 		botHist = {},
 		playerScore = 0,
@@ -105,7 +178,12 @@ StartMatch.OnServerEvent:Connect(function(player, strategyName)
 		round = 0,
 	}
 
-	MatchStarted:FireClient(player, { opponent = mystery and "???" or def.name })
+	MatchStarted:FireClient(player, {
+		opponent = mystery and "???" or def.name,
+		ecosystem = isEcosystem,
+		noise = noise,
+		eraName = isEcosystem and (ecosystem:eraInfo()).name or nil,
+	})
 end)
 
 SubmitMove.OnServerEvent:Connect(function(player, move)
@@ -121,8 +199,18 @@ SubmitMove.OnServerEvent:Connect(function(player, move)
 	end
 	lastMoveTime[player] = now
 
+	-- Feed the human behaviour model with what the player INTENDED
+	Evolution.recordHuman(humanProfile, match.botHist[#match.botHist], move)
+
 	-- The bot decides BEFORE seeing this round's player move (simultaneous game)
+	local intendedMove = move
 	local botMove = match.agent:choose(match.botHist, match.playerHist)
+
+	-- Era noise (ecosystem matches only): a move can come out as the opposite
+	local playerSlipped, botSlipped
+	move, playerSlipped = MatchEngine.applyNoise(move, match.noise, rng:NextNumber())
+	botMove, botSlipped = MatchEngine.applyNoise(botMove, match.noise, rng:NextNumber())
+
 	local playerPts, botPts = MatchEngine.score(Config.PAYOFF, move, botMove)
 	match.agent:observe(botMove, move, botPts)
 
@@ -136,6 +224,9 @@ SubmitMove.OnServerEvent:Connect(function(player, move)
 		round = match.round,
 		playerMove = move,
 		botMove = botMove,
+		intendedMove = intendedMove,
+		playerSlipped = playerSlipped,
+		botSlipped = botSlipped,
 		playerPoints = playerPts,
 		botPoints = botPts,
 		playerScore = match.playerScore,
@@ -166,6 +257,9 @@ SubmitMove.OnServerEvent:Connect(function(player, move)
 			botCoop = botCoop,
 			verdict = MatchEngine.verdict(playerCoop, botCoop, match.playerScore, match.botScore),
 		}
+		if match.ecosystem then
+			summary.ecosystemShare = ecosystem:shareOf(match.def.name)
+		end
 		if match.def == Strategies.QLearner then
 			summary.policy = Strategies.QLearner.describePolicy(sharedBrain)
 		end

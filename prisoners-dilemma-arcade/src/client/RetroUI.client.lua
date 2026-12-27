@@ -149,8 +149,9 @@ local function screen()
 end
 
 local menuScreen, gameScreen, resultScreen, tourneyScreen = screen(), screen(), screen(), screen()
+local evoScreen = screen()
 local function show(s)
-	for _, x in ipairs({ menuScreen, gameScreen, resultScreen, tourneyScreen }) do
+	for _, x in ipairs({ menuScreen, gameScreen, resultScreen, tourneyScreen, evoScreen }) do
 		x.Visible = (x == s)
 	end
 end
@@ -193,14 +194,19 @@ local descLabel = label({
 	Parent = menuScreen,
 })
 
-local playBtn = button("INSERT COIN: PLAY", COLORS.green, {
-	Size = UDim2.fromScale(0.27, 0.1),
+local playBtn = button("PLAY", COLORS.green, {
+	Size = UDim2.fromScale(0.175, 0.1),
 	Position = UDim2.fromScale(0, 0.88),
 	Parent = menuScreen,
 })
-local tourneyBtn = button("RUN TOURNAMENT", COLORS.magenta, {
-	Size = UDim2.fromScale(0.27, 0.1),
-	Position = UDim2.fromScale(0.28, 0.88),
+local tourneyBtn = button("TOURNAMENT", COLORS.magenta, {
+	Size = UDim2.fromScale(0.175, 0.1),
+	Position = UDim2.fromScale(0.1875, 0.88),
+	Parent = menuScreen,
+})
+local evoBtn = button("EVOLUTION", COLORS.yellow, {
+	Size = UDim2.fromScale(0.175, 0.1),
+	Position = UDim2.fromScale(0.375, 0.88),
 	Parent = menuScreen,
 })
 
@@ -440,9 +446,257 @@ local backBtn2 = button("BACK", COLORS.green, {
 })
 
 ---------------------------------------------------------------------------
+-- EVOLUTION SCREEN
+---------------------------------------------------------------------------
+local EVO_HISTORY = Config.EVOLUTION.HISTORY
+local HUMANS = Config.EVOLUTION.HUMANS
+
+local function speciesColor(name)
+	local c = Config.SPECIES_COLORS[name]
+	return c and Color3.fromRGB(c[1], c[2], c[3]) or COLORS.dim
+end
+
+local evoHeader = label({
+	Text = "EVOLUTION",
+	TextColor3 = COLORS.yellow,
+	Size = UDim2.fromScale(1, 0.06),
+	MaxText = 32,
+	Parent = evoScreen,
+})
+local eraBlurb = label({
+	Text = "",
+	TextColor3 = COLORS.cyan,
+	Size = UDim2.fromScale(1, 0.045),
+	Position = UDim2.fromScale(0, 0.065),
+	MaxText = 22,
+	Parent = evoScreen,
+})
+
+local function progressBar(y, color, text)
+	local frame = new("Frame", {
+		Size = UDim2.fromScale(0.62, 0.04),
+		Position = UDim2.fromScale(0, y),
+		BackgroundColor3 = COLORS.panel,
+		Parent = evoScreen,
+	}, {
+		new("UIStroke", { Color = color, Thickness = 2 }),
+	})
+	local fill = new("Frame", {
+		Size = UDim2.fromScale(0, 1),
+		BackgroundColor3 = color,
+		BorderSizePixel = 0,
+		Parent = frame,
+	})
+	label({
+		Text = text,
+		TextColor3 = Color3.new(1, 1, 1),
+		TextStrokeTransparency = 0,
+		Size = UDim2.fromScale(1, 1),
+		ZIndex = 2,
+		MaxText = 18,
+		Parent = frame,
+	})
+	return fill
+end
+local genFill = progressBar(0.12, COLORS.green, "NEXT GENERATION")
+local eraFill = progressBar(0.175, COLORS.magenta, "ERA PROGRESS")
+
+-- Stacked area graph: each column is one generation, each colour band a species
+local graphFrame = new("Frame", {
+	Size = UDim2.fromScale(0.62, 0.48),
+	Position = UDim2.fromScale(0, 0.235),
+	BackgroundColor3 = COLORS.panel,
+	ClipsDescendants = true,
+	Parent = evoScreen,
+}, {
+	new("UIStroke", { Color = COLORS.dim, Thickness = 2 }),
+})
+local graph = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = graphFrame })
+label({
+	Text = "<- PAST                POPULATION SHARE                NOW ->",
+	TextColor3 = COLORS.dim,
+	Size = UDim2.fromScale(0.62, 0.03),
+	Position = UDim2.fromScale(0, 0.72),
+	MaxText = 16,
+	Parent = evoScreen,
+})
+
+-- Legend, sorted by share
+local legend = new("Frame", {
+	Size = UDim2.fromScale(0.36, 0.6),
+	Position = UDim2.fromScale(0.64, 0.12),
+	BackgroundTransparency = 1,
+	Parent = evoScreen,
+}, {
+	new("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0.005, 0) }),
+})
+local legendRows = {}
+local function legendRow(name)
+	local row = new("Frame", { Size = UDim2.fromScale(1, 0.085), BackgroundTransparency = 1, Parent = legend })
+	new("Frame", {
+		Size = UDim2.fromScale(0.05, 0.7),
+		Position = UDim2.fromScale(0, 0.15),
+		BackgroundColor3 = speciesColor(name),
+		BorderSizePixel = 0,
+		Parent = row,
+	})
+	local text = label({
+		Text = "",
+		Font = Enum.Font.Code,
+		TextColor3 = speciesColor(name),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Size = UDim2.fromScale(0.93, 1),
+		Position = UDim2.fromScale(0.07, 0),
+		MaxText = 20,
+		Parent = row,
+	})
+	legendRows[name] = { row = row, text = text }
+	return legendRows[name]
+end
+
+local humanPanel = label({
+	Text = "",
+	TextColor3 = Color3.new(1, 1, 1),
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Size = UDim2.fromScale(0.62, 0.14),
+	Position = UDim2.fromScale(0, 0.76),
+	MaxText = 20,
+	Parent = evoScreen,
+})
+local eventFeed = label({
+	Text = "",
+	Font = Enum.Font.Code,
+	TextColor3 = COLORS.yellow,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	TextYAlignment = Enum.TextYAlignment.Top,
+	Size = UDim2.fromScale(0.36, 0.2),
+	Position = UDim2.fromScale(0.64, 0.73),
+	MaxText = 16,
+	Parent = evoScreen,
+})
+local ecoPlayBtn = button("PLAY THE ECOSYSTEM", COLORS.green, {
+	Size = UDim2.fromScale(0.3, 0.075),
+	Position = UDim2.fromScale(0, 0.92),
+	Parent = evoScreen,
+})
+local evoBackBtn = button("BACK", COLORS.dim, {
+	Size = UDim2.fromScale(0.15, 0.075),
+	Position = UDim2.fromScale(0.32, 0.92),
+	Parent = evoScreen,
+})
+
+local genTween = nil
+local function renderEvolution(snap)
+	if not snap then
+		return
+	end
+	evoHeader.Text = string.format(
+		"GENERATION %d  -  ERA %d/%d: %s  -  NOISE %s",
+		snap.generation,
+		snap.eraIndex,
+		snap.eraCount,
+		snap.eraName,
+		pct(snap.noise)
+	)
+	eraBlurb.Text = snap.eraBlurb
+	eraFill.Size = UDim2.fromScale(snap.eraProgress, 1)
+
+	-- countdown to the next generation
+	if genTween then
+		genTween:Cancel()
+	end
+	local total = snap.generationSeconds
+	genFill.Size = UDim2.fromScale(math.clamp(1 - snap.secondsToNext / total, 0, 1), 1)
+	genTween = TweenService:Create(genFill, TweenInfo.new(snap.secondsToNext, Enum.EasingStyle.Linear), {
+		Size = UDim2.fromScale(1, 1),
+	})
+	genTween:Play()
+
+	-- stacked area graph, newest generation on the right
+	graph:ClearAllChildren()
+	local offset = EVO_HISTORY - #snap.history
+	for k, shares in ipairs(snap.history) do
+		local col = new("Frame", {
+			Size = UDim2.fromScale(1 / EVO_HISTORY, 1),
+			Position = UDim2.fromScale((offset + k - 1) / EVO_HISTORY, 0),
+			BackgroundTransparency = 1,
+			Parent = graph,
+		})
+		local cum = 0
+		for i, name in ipairs(snap.species) do
+			local share = shares[i]
+			if share > 0.002 then
+				new("Frame", {
+					Size = UDim2.fromScale(1, share),
+					Position = UDim2.fromScale(0, 1 - cum - share),
+					BackgroundColor3 = speciesColor(name),
+					BorderSizePixel = 0,
+					Parent = col,
+				})
+			end
+			cum = cum + share
+		end
+	end
+
+	-- legend, ranked by share, with the trend since last generation
+	local prev = snap.history[#snap.history - 1]
+	local order = {}
+	for i = 1, #snap.species do
+		order[i] = i
+	end
+	table.sort(order, function(a, b)
+		return snap.shares[a] > snap.shares[b]
+	end)
+	for rank, i in ipairs(order) do
+		local name = snap.species[i]
+		local r = legendRows[name] or legendRow(name)
+		r.row.LayoutOrder = rank
+		local share = snap.shares[i]
+		local trend = " "
+		if prev then
+			if share > prev[i] + 0.001 then
+				trend = "+"
+			elseif share < prev[i] - 0.001 then
+				trend = "-"
+			end
+		end
+		local shown = string.upper(name) .. ((name == HUMANS) and " (YOU)" or "")
+		if share < Config.EVOLUTION.EXTINCT then
+			r.text.Text = string.format("%-22s EXTINCT", shown)
+		else
+			r.text.Text = string.format("%-22s %3d%% %s", shown, math.floor(share * 100 + 0.5), trend)
+		end
+	end
+
+	-- the human species
+	local h = snap.human
+	local trendWord = ""
+	if h.fitnessAtEraStart and h.fitness > 0 then
+		if h.fitness < h.fitnessAtEraStart - 0.05 then
+			trendWord = "  THE WORLD IS ADAPTING TO YOU. CHANGE OR FADE."
+		elseif h.fitness > h.fitnessAtEraStart + 0.05 then
+			trendWord = "  YOUR STYLE IS THRIVING THIS ERA."
+		end
+	end
+	humanPanel.Text = string.format(
+		"HUMANS (EVERY PLAYER HERE) PLAY LIKE: %s\nCOOPERATE: FIRST MOVE %s | AFTER THEY C %s | AFTER THEY D %s\nSHARE %s | EARNING %.2f PTS/ROUND (POPULATION AVG %.2f)%s",
+		string.upper(h.closest),
+		pct(h.first),
+		pct(h.afterC),
+		pct(h.afterD),
+		pct(h.share),
+		h.fitness,
+		snap.avgFitness,
+		trendWord
+	)
+	eventFeed.Text = table.concat(snap.events, "\n")
+end
+
+---------------------------------------------------------------------------
 -- LOGIC
 ---------------------------------------------------------------------------
 local selected = nil
+local returnScreen = menuScreen
 local strategyButtons = {}
 local inMatch = false
 local awaiting = false
@@ -502,6 +756,7 @@ end)
 
 playBtn.Activated:Connect(function()
 	if selected then
+		returnScreen = menuScreen
 		Remotes.StartMatch:FireServer(selected)
 	end
 end)
@@ -516,7 +771,11 @@ Remotes.MatchStarted.OnClientEvent:Connect(function(data)
 	botScore.Text = "0 BOT"
 	resultLabel.Text = "MAKE YOUR MOVE"
 	resultLabel.TextColor3 = COLORS.green
-	hint.Text = "THE MATCH COULD END AFTER ANY ROUND..."
+	if data.ecosystem then
+		hint.Text = data.eraName .. " - NOISE " .. pct(data.noise) .. ": MOVES CAN COME OUT WRONG!"
+	else
+		hint.Text = "THE MATCH COULD END AFTER ANY ROUND..."
+	end
 	setButtonsEnabled(true)
 	show(gameScreen)
 end)
@@ -532,6 +791,11 @@ Remotes.RoundResult.OnClientEvent:Connect(function(r)
 	local o = OUTCOME_TEXT[r.playerMove .. r.botMove]
 	resultLabel.Text = string.format(o[1], r.playerPoints)
 	resultLabel.TextColor3 = o[2]
+	if r.playerSlipped then
+		resultLabel.Text = "NOISE! YOUR " .. r.intendedMove .. " CAME OUT AS " .. r.playerMove .. "\n" .. resultLabel.Text
+	elseif r.botSlipped then
+		resultLabel.Text = "NOISE! THE BOT'S MOVE SLIPPED\n" .. resultLabel.Text
+	end
 	flash(resultLabel)
 	youScore.Text = "YOU " .. r.playerScore
 	botScore.Text = r.botScore .. " BOT"
@@ -555,6 +819,9 @@ Remotes.MatchOver.OnClientEvent:Connect(function(s)
 		"COOPERATION  YOU " .. pct(s.playerCoop) .. "  /  BOT " .. pct(s.botCoop),
 		s.verdict,
 	}
+	if s.ecosystemShare then
+		table.insert(lines, 3, "THEIR SPECIES IS " .. pct(s.ecosystemShare) .. " OF THE POPULATION")
+	end
 	resultBody.Text = table.concat(lines, "\n")
 
 	if s.policy then
@@ -577,7 +844,7 @@ tourneyBtn.Activated:Connect(function()
 	tourneyBusy = true
 	tourneyBtn.Text = "SIMULATING..."
 	local results = Remotes.RunTournament:InvokeServer()
-	tourneyBtn.Text = "RUN TOURNAMENT"
+	tourneyBtn.Text = "TOURNAMENT"
 	tourneyBusy = false
 	if not results then
 		descLabel.Text = "TOURNAMENT COOLING DOWN. TRY AGAIN IN A FEW SECONDS."
@@ -607,7 +874,27 @@ tourneyBtn.Activated:Connect(function()
 end)
 
 backBtn1.Activated:Connect(function()
+	if returnScreen == evoScreen then
+		renderEvolution(Remotes.GetEvolution:InvokeServer())
+	end
+	show(returnScreen)
+end)
+
+evoBtn.Activated:Connect(function()
+	renderEvolution(Remotes.GetEvolution:InvokeServer())
+	show(evoScreen)
+end)
+evoBackBtn.Activated:Connect(function()
 	show(menuScreen)
+end)
+ecoPlayBtn.Activated:Connect(function()
+	returnScreen = evoScreen
+	Remotes.StartMatch:FireServer("Ecosystem")
+end)
+Remotes.EvolutionUpdate.OnClientEvent:Connect(function(snap)
+	if evoScreen.Visible then
+		renderEvolution(snap)
+	end
 end)
 backBtn2.Activated:Connect(function()
 	show(menuScreen)

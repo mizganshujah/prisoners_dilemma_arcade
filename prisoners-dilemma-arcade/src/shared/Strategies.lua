@@ -192,6 +192,36 @@ function QLearner.describePolicy(Q)
 	return rows
 end
 
+---------------------------------------------------------------------------
+-- Reactive strategy built from a live probability profile (used for the human players).
+-- getProfile() returns { first, afterC, afterD } = probabilities of cooperating.
+-- Not added to Strategies.list: the server creates it for the evolution ecosystem.
+---------------------------------------------------------------------------
+function Strategies.makeReactive(name, description, getProfile)
+	return {
+		name = name,
+		description = description,
+		reactive = true,
+		new = function()
+			local p = getProfile()
+			return {
+				choose = function(_, _, opp)
+					local prob
+					if #opp == 0 then
+						prob = p.first
+					elseif last(opp) == C then
+						prob = p.afterC
+					else
+						prob = p.afterD
+					end
+					return (math.random() < prob) and C or D
+				end,
+				observe = function() end,
+			}
+		end,
+	}
+end
+
 table.insert(Strategies.list, QLearner)
 Strategies.byName[QLearner.name] = QLearner
 Strategies.QLearner = QLearner
