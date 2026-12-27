@@ -225,6 +225,40 @@ function Evolution:step()
 	return newEvents
 end
 
+-- A new species joins (e.g. a bot built by a player). It takes `share` of the
+-- population; everyone else shrinks proportionally to make room.
+function Evolution:addSpecies(def, share)
+	share = math.max(0, math.min(0.5, share)) -- (plain Lua: no math.clamp)
+	for i = 1, #self.shares do
+		self.shares[i] = self.shares[i] * (1 - share)
+	end
+	table.insert(self.species, def)
+	table.insert(self.shares, share)
+	table.insert(self.fitness, 0)
+	for _, h in ipairs(self.history) do
+		h[#self.species] = 0
+	end
+	self:log(string.upper(def.name) .. " ENTERED THE ECOSYSTEM")
+end
+
+-- A species leaves (e.g. its creator left the server). Its share is redistributed.
+function Evolution:removeSpecies(name)
+	local idx = self:indexOf(name)
+	if not idx then
+		return false
+	end
+	table.remove(self.species, idx)
+	table.remove(self.shares, idx)
+	table.remove(self.fitness, idx)
+	for _, h in ipairs(self.history) do
+		table.remove(h, idx)
+	end
+	normalize(self.shares)
+	self.leader = self:leaderIndex()
+	self:log(string.upper(name) .. " LEFT THE ECOSYSTEM")
+	return true
+end
+
 -- Weighted random pick from the population. rand() returns [0,1).
 function Evolution:sample(rand, exclude)
 	exclude = exclude or {}
@@ -322,9 +356,10 @@ end
 -- Network-friendly summary for the client
 function Evolution:snapshot()
 	local era, eraIndex, eraProgress = self:eraInfo()
-	local names = {}
+	local names, colors = {}, {}
 	for i, def in ipairs(self.species) do
 		names[i] = def.name
+		colors[i] = def.color or { 200, 200, 200 }
 	end
 	return {
 		generation = self.generation,
@@ -335,6 +370,7 @@ function Evolution:snapshot()
 		eraProgress = eraProgress,
 		noise = era.noise,
 		species = names,
+		colors = colors,
 		shares = copy(self.shares),
 		fitness = copy(self.fitness),
 		avgFitness = self.avgFitness,

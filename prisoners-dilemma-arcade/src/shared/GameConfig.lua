@@ -56,4 +56,24 @@ GameConfig.SPECIES_COLORS = {
 	["Humans"] = { 255, 255, 255 },
 }
 
+-- 3D arena -------------------------------------------------------------------
+GameConfig.WORLD = {
+	INNER_RADIUS = 45, -- ring of built-in strategy bots
+	OUTER_RADIUS = 80, -- ring of player-built bots
+	CUSTOM_SLOTS = 12,
+}
+
+-- Bot Builder: players design a reactive strategy that joins the world --------
+GameConfig.BOT_BUILDER = {
+	START_SHARE = 0.04, -- population share a new bot starts with
+	COOLDOWN = 10, -- seconds between deploys per player
+	MAX_NAME = 16,
+	STEP = 0.1, -- probabilities are chosen in 10% steps
+	PALETTE = {
+		{ 255, 120, 200 }, { 120, 255, 255 }, { 255, 200, 120 }, { 180, 120, 255 },
+		{ 120, 255, 160 }, { 255, 255, 160 }, { 255, 140, 140 }, { 140, 200, 255 },
+		{ 220, 255, 120 }, { 255, 170, 255 }, { 170, 255, 220 }, { 255, 210, 210 },
+	},
+}
+
 return GameConfig

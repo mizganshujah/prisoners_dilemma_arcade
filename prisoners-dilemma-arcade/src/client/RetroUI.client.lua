@@ -4,10 +4,15 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
+local TextChatService = game:GetService("TextChatService")
 
 local player = Players.LocalPlayer
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
-local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GameConfig"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("GameConfig"))
+local Strategies = require(Shared:WaitForChild("Strategies"))
+local MatchEngine = require(Shared:WaitForChild("MatchEngine"))
+local Evolution = require(Shared:WaitForChild("Evolution"))
 
 local COLORS = {
 	bg = Color3.fromRGB(8, 8, 16),
@@ -106,6 +111,7 @@ local gui = new("ScreenGui", {
 local root = new("Frame", {
 	Size = UDim2.fromScale(1, 1),
 	BackgroundColor3 = COLORS.bg,
+	BackgroundTransparency = 0.15, -- the 3D arena shows through
 	BorderSizePixel = 0,
 	Parent = gui,
 })
@@ -149,10 +155,18 @@ local function screen()
 end
 
 local menuScreen, gameScreen, resultScreen, tourneyScreen = screen(), screen(), screen(), screen()
-local evoScreen = screen()
+local evoScreen, builderScreen = screen(), screen()
+local hud -- created further down
+-- show(nil) closes every panel and returns to the 3D arena
 local function show(s)
-	for _, x in ipairs({ menuScreen, gameScreen, resultScreen, tourneyScreen, evoScreen }) do
+	for _, x in ipairs({ menuScreen, gameScreen, resultScreen, tourneyScreen, evoScreen, builderScreen }) do
 		x.Visible = (x == s)
+	end
+	root.Visible = s ~= nil
+	-- during a match, let the bot you're facing show through
+	root.BackgroundTransparency = (s == gameScreen) and 0.45 or 0.15
+	if hud then
+		hud.Visible = s == nil
 	end
 end
 
@@ -195,18 +209,28 @@ local descLabel = label({
 })
 
 local playBtn = button("PLAY", COLORS.green, {
-	Size = UDim2.fromScale(0.175, 0.1),
+	Size = UDim2.fromScale(0.13, 0.1),
 	Position = UDim2.fromScale(0, 0.88),
 	Parent = menuScreen,
 })
 local tourneyBtn = button("TOURNAMENT", COLORS.magenta, {
-	Size = UDim2.fromScale(0.175, 0.1),
-	Position = UDim2.fromScale(0.1875, 0.88),
+	Size = UDim2.fromScale(0.13, 0.1),
+	Position = UDim2.fromScale(0.14, 0.88),
 	Parent = menuScreen,
 })
 local evoBtn = button("EVOLUTION", COLORS.yellow, {
-	Size = UDim2.fromScale(0.175, 0.1),
-	Position = UDim2.fromScale(0.375, 0.88),
+	Size = UDim2.fromScale(0.13, 0.1),
+	Position = UDim2.fromScale(0.28, 0.88),
+	Parent = menuScreen,
+})
+local buildBtn = button("BUILD A BOT", COLORS.cyan, {
+	Size = UDim2.fromScale(0.13, 0.1),
+	Position = UDim2.fromScale(0.42, 0.88),
+	Parent = menuScreen,
+})
+local closeMenuBtn = button("X BACK TO ARENA", COLORS.red, {
+	Size = UDim2.fromScale(0.22, 0.07),
+	Position = UDim2.fromScale(0.78, 0),
 	Parent = menuScreen,
 })
 
@@ -386,6 +410,11 @@ local defectBtn = button("DEFECT [D]", COLORS.red, {
 	Position = UDim2.fromScale(0.53, 0.65),
 	Parent = gameScreen,
 })
+local walkAwayBtn = button("WALK AWAY", COLORS.dim, {
+	Size = UDim2.fromScale(0.16, 0.07),
+	Position = UDim2.fromScale(0.84, 0),
+	Parent = gameScreen,
+})
 local hint = label({
 	Text = "",
 	TextColor3 = COLORS.dim,
@@ -451,8 +480,9 @@ local backBtn2 = button("BACK", COLORS.green, {
 local EVO_HISTORY = Config.EVOLUTION.HISTORY
 local HUMANS = Config.EVOLUTION.HUMANS
 
+local speciesColors = {} -- filled from server snapshots (player-built bots have their own colours)
 local function speciesColor(name)
-	local c = Config.SPECIES_COLORS[name]
+	local c = speciesColors[name] or Config.SPECIES_COLORS[name]
 	return c and Color3.fromRGB(c[1], c[2], c[3]) or COLORS.dim
 end
 
@@ -522,17 +552,21 @@ label({
 })
 
 -- Legend, sorted by share
-local legend = new("Frame", {
+local legend = new("ScrollingFrame", {
 	Size = UDim2.fromScale(0.36, 0.6),
 	Position = UDim2.fromScale(0.64, 0.12),
 	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	ScrollBarThickness = 4,
+	AutomaticCanvasSize = Enum.AutomaticSize.Y,
+	CanvasSize = UDim2.new(),
 	Parent = evoScreen,
 }, {
 	new("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0.005, 0) }),
 })
 local legendRows = {}
 local function legendRow(name)
-	local row = new("Frame", { Size = UDim2.fromScale(1, 0.085), BackgroundTransparency = 1, Parent = legend })
+	local row = new("Frame", { Size = UDim2.new(1, -6, 0, 24), BackgroundTransparency = 1, Parent = legend })
 	new("Frame", {
 		Size = UDim2.fromScale(0.05, 0.7),
 		Position = UDim2.fromScale(0, 0.15),
@@ -590,6 +624,20 @@ local function renderEvolution(snap)
 	if not snap then
 		return
 	end
+	for i, name in ipairs(snap.species) do
+		speciesColors[name] = snap.colors and snap.colors[i]
+	end
+	-- species that left (a player's bot whose creator left the server)
+	local present = {}
+	for _, name in ipairs(snap.species) do
+		present[name] = true
+	end
+	for name, r in pairs(legendRows) do
+		if not present[name] then
+			r.row:Destroy()
+			legendRows[name] = nil
+		end
+	end
 	evoHeader.Text = string.format(
 		"GENERATION %d  -  ERA %d/%d: %s  -  NOISE %s",
 		snap.generation,
@@ -624,7 +672,7 @@ local function renderEvolution(snap)
 		})
 		local cum = 0
 		for i, name in ipairs(snap.species) do
-			local share = shares[i]
+			local share = shares[i] or 0
 			if share > 0.002 then
 				new("Frame", {
 					Size = UDim2.fromScale(1, share),
@@ -653,7 +701,7 @@ local function renderEvolution(snap)
 		r.row.LayoutOrder = rank
 		local share = snap.shares[i]
 		local trend = " "
-		if prev then
+		if prev and prev[i] then
 			if share > prev[i] + 0.001 then
 				trend = "+"
 			elseif share < prev[i] - 0.001 then
@@ -693,10 +741,256 @@ local function renderEvolution(snap)
 end
 
 ---------------------------------------------------------------------------
+-- BOT BUILDER SCREEN
+---------------------------------------------------------------------------
+label({
+	Text = "BOT BUILDER - DESIGN A STRATEGY, THEN RELEASE IT INTO THE WORLD",
+	TextColor3 = COLORS.yellow,
+	Size = UDim2.fromScale(1, 0.07),
+	MaxText = 30,
+	Parent = builderScreen,
+})
+local nameBox = new("TextBox", {
+	Text = "",
+	PlaceholderText = "TYPE A NAME FOR YOUR BOT",
+	PlaceholderColor3 = COLORS.dim,
+	ClearTextOnFocus = false,
+	Font = FONT,
+	TextScaled = true,
+	TextColor3 = COLORS.cyan,
+	BackgroundColor3 = COLORS.panel,
+	Size = UDim2.fromScale(0.5, 0.08),
+	Position = UDim2.fromScale(0, 0.1),
+	Parent = builderScreen,
+}, {
+	new("UIStroke", { Color = COLORS.cyan, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }),
+	new("UITextSizeConstraint", { MaxTextSize = 30 }),
+})
+
+local design = { first = 1, afterC = 1, afterD = 0 } -- starts as Tit For Tat
+local STEP = Config.BOT_BUILDER.STEP
+
+local function builderRow(y, text)
+	label({
+		Text = text,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Size = UDim2.fromScale(0.3, 0.08),
+		Position = UDim2.fromScale(0, y),
+		MaxText = 22,
+		Parent = builderScreen,
+	})
+end
+builderRow(0.22, "FIRST MOVE")
+builderRow(0.33, "IF THEY COOPERATED, CHANCE I COOPERATE")
+builderRow(0.44, "IF THEY DEFECTED, CHANCE I COOPERATE")
+
+local firstBtn = button("COOPERATE", COLORS.green, {
+	Size = UDim2.fromScale(0.2, 0.08),
+	Position = UDim2.fromScale(0.31, 0.22),
+	Parent = builderScreen,
+})
+local function stepper(y, key)
+	local minus = button("-", COLORS.red, { Size = UDim2.fromScale(0.05, 0.08), Position = UDim2.fromScale(0.31, y), Parent = builderScreen })
+	local value = label({ Text = "", Size = UDim2.fromScale(0.09, 0.08), Position = UDim2.fromScale(0.365, y), MaxText = 30, Parent = builderScreen })
+	local plus = button("+", COLORS.green, { Size = UDim2.fromScale(0.05, 0.08), Position = UDim2.fromScale(0.46, y), Parent = builderScreen })
+	return minus, value, plus
+end
+local cMinus, cValue, cPlus = stepper(0.33, "afterC")
+local dMinus, dValue, dPlus = stepper(0.44, "afterD")
+
+-- one-click starting points
+local presets = {
+	{ "SAINT", 1, 1, 1 },
+	{ "MIRROR", 1, 1, 0 },
+	{ "FORGIVER", 1, 1, 0.3 },
+	{ "SHARK", 0, 0, 0 },
+	{ "TRICKSTER", 1, 0.8, 0.2 },
+}
+local presetButtons = {}
+for i, p in ipairs(presets) do
+	presetButtons[i] = button(p[1], COLORS.magenta, {
+		Size = UDim2.fromScale(0.095, 0.065),
+		Position = UDim2.fromScale((i - 1) * 0.103, 0.56),
+		Parent = builderScreen,
+	})
+end
+
+local preview = label({
+	Text = "",
+	TextColor3 = COLORS.cyan,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Size = UDim2.fromScale(0.45, 0.35),
+	Position = UDim2.fromScale(0.55, 0.1),
+	MaxText = 24,
+	Parent = builderScreen,
+})
+local deployBtn = button("DEPLOY INTO THE ARENA", COLORS.green, {
+	Size = UDim2.fromScale(0.3, 0.09),
+	Position = UDim2.fromScale(0, 0.7),
+	Parent = builderScreen,
+})
+local builderBack = button("BACK", COLORS.dim, {
+	Size = UDim2.fromScale(0.12, 0.09),
+	Position = UDim2.fromScale(0.32, 0.7),
+	Parent = builderScreen,
+})
+local builderStatus = label({
+	Text = "YOUR BOT WEARS YOUR AVATAR, STANDS IN THE OUTER RING, AND COMPETES IN THE EVOLUTION ECOSYSTEM.",
+	TextColor3 = COLORS.dim,
+	Size = UDim2.fromScale(1, 0.1),
+	Position = UDim2.fromScale(0, 0.83),
+	MaxText = 22,
+	Parent = builderScreen,
+})
+
+local function refreshBuilder()
+	firstBtn.Text = (design.first >= 0.5) and "COOPERATE" or "DEFECT"
+	cValue.Text = pct(design.afterC)
+	dValue.Text = pct(design.afterD)
+
+	-- Live preview: who does it resemble, and how would it do in a tournament?
+	local custom = Strategies.makeReactive("Your Bot", "", function()
+		return design
+	end)
+	local entrants = { custom }
+	for _, def in ipairs(Strategies.list) do
+		table.insert(entrants, def)
+	end
+	local results = MatchEngine.runTournament(Config.PAYOFF, entrants, 100)
+	local rank, avg = #results, 0
+	for i, r in ipairs(results) do
+		if r.name == "Your Bot" then
+			rank, avg = i, r.avg
+		end
+	end
+	preview.Text = string.format(
+		"PLAYS LIKE: %s\n\nPREDICTED TOURNAMENT RANK:\n%d OF %d  (%.2f PTS/ROUND)\n\nNICE: %s\nRETALIATES: %s\nFORGIVES: %s",
+		string.upper(Evolution.classifyReactive(design)),
+		rank,
+		#results,
+		avg,
+		(design.first >= 0.5 and design.afterC >= 0.8) and "YES" or "NO",
+		(design.afterD <= 0.5) and "YES" or "NO",
+		(design.afterD > 0 and design.afterD <= 0.5) and "YES" or ((design.afterD > 0.5) and "TOO MUCH" or "NEVER")
+	)
+end
+
+local function nudge(key, delta)
+	design[key] = math.clamp(math.floor((design[key] + delta) / STEP + 0.5) * STEP, 0, 1)
+	refreshBuilder()
+end
+firstBtn.Activated:Connect(function()
+	design.first = (design.first >= 0.5) and 0 or 1
+	refreshBuilder()
+end)
+cMinus.Activated:Connect(function() nudge("afterC", -STEP) end)
+cPlus.Activated:Connect(function() nudge("afterC", STEP) end)
+dMinus.Activated:Connect(function() nudge("afterD", -STEP) end)
+dPlus.Activated:Connect(function() nudge("afterD", STEP) end)
+for i, p in ipairs(presets) do
+	presetButtons[i].Activated:Connect(function()
+		design.first, design.afterC, design.afterD = p[2], p[3], p[4]
+		if nameBox.Text == "" then
+			nameBox.Text = p[1]
+		end
+		refreshBuilder()
+	end)
+end
+
+local deploying = false
+deployBtn.Activated:Connect(function()
+	if deploying then
+		return
+	end
+	deploying = true
+	builderStatus.Text = "DEPLOYING..."
+	builderStatus.TextColor3 = COLORS.yellow
+	local result = Remotes.CreateBot:InvokeServer(nameBox.Text, design.first, design.afterC, design.afterD)
+	deploying = false
+	if result and result.ok then
+		builderStatus.Text = "DEPLOYED! " .. string.upper(result.name) .. " IS IN THE OUTER RING. GO CHALLENGE IT."
+		builderStatus.TextColor3 = COLORS.green
+	else
+		builderStatus.Text = (result and result.error) or "SOMETHING WENT WRONG"
+		builderStatus.TextColor3 = COLORS.red
+	end
+end)
+
+---------------------------------------------------------------------------
+-- ARENA HUD (shown while walking around)
+---------------------------------------------------------------------------
+hud = new("Frame", {
+	Size = UDim2.fromScale(1, 1),
+	BackgroundTransparency = 1,
+	Visible = false,
+	Parent = gui,
+})
+local hudTicker = label({
+	Text = "",
+	TextColor3 = COLORS.cyan,
+	TextStrokeTransparency = 0,
+	Size = UDim2.fromScale(0.6, 0.04),
+	Position = UDim2.fromScale(0.2, 0.02),
+	MaxText = 22,
+	Parent = hud,
+})
+local hudMenuBtn = button("[M] MENU", COLORS.yellow, {
+	Size = UDim2.fromScale(0.14, 0.06),
+	Position = UDim2.fromScale(0.43, 0.88),
+	Parent = hud,
+})
+label({
+	Text = "WALK UP TO A BOT AND PRESS E TO CHALLENGE IT",
+	TextColor3 = Color3.new(1, 1, 1),
+	TextStrokeTransparency = 0,
+	Size = UDim2.fromScale(0.6, 0.035),
+	Position = UDim2.fromScale(0.2, 0.95),
+	MaxText = 20,
+	Parent = hud,
+})
+local toast = label({
+	Text = "",
+	TextColor3 = COLORS.yellow,
+	TextStrokeTransparency = 0,
+	Size = UDim2.fromScale(0.8, 0.05),
+	Position = UDim2.fromScale(0.1, 0.08),
+	ZIndex = 60,
+	MaxText = 26,
+	Parent = gui,
+})
+local toastId = 0
+local function showToast(text)
+	toastId += 1
+	local id = toastId
+	toast.Text = text
+	flash(toast)
+	task.delay(5, function()
+		if toastId == id then
+			toast.Text = ""
+		end
+	end)
+end
+
+local function updateHud(snap)
+	if snap then
+		hudTicker.Text = string.format(
+			"GEN %d | %s | NOISE %s | LEADER: %s",
+			snap.generation,
+			snap.eraName,
+			pct(snap.noise),
+			string.upper(snap.leader)
+		)
+	end
+end
+
+---------------------------------------------------------------------------
 -- LOGIC
 ---------------------------------------------------------------------------
 local selected = nil
-local returnScreen = menuScreen
+local returnScreen = menuScreen -- nil means "back to the arena"
+local currentNpc = nil
+local finalRound = false -- the server said this match is over; results are coming
+local lastSubmitAt = 0
 local strategyButtons = {}
 local inMatch = false
 local awaiting = false
@@ -728,14 +1022,54 @@ local function setButtonsEnabled(on)
 end
 
 local function submit(move)
-	if not inMatch or awaiting then
+	if not inMatch or awaiting or finalRound then
 		return
 	end
 	awaiting = true
+	lastSubmitAt = os.clock()
 	setButtonsEnabled(false)
 	resultLabel.Text = "..."
 	Remotes.SubmitMove:FireServer(move)
+	-- safety net: never stay stuck waiting for a reply
+	local sentAt = lastSubmitAt
+	task.delay(4, function()
+		if awaiting and inMatch and lastSubmitAt == sentAt then
+			awaiting = false
+			setButtonsEnabled(true)
+			resultLabel.Text = "NO REPLY - TRY AGAIN"
+		end
+	end)
 end
+
+-- The bot you're facing talks in a chat bubble
+local function botSays(text)
+	local head = currentNpc and currentNpc.Parent and currentNpc:FindFirstChild("Head")
+	if head then
+		pcall(function()
+			TextChatService:DisplayBubble(head, text)
+		end)
+	end
+end
+
+Remotes.RoundRejected.OnClientEvent:Connect(function(reason)
+	if reason == "NOMATCH" then
+		return -- the match just ended; MatchOver is on its way
+	end
+	awaiting = false
+	setButtonsEnabled(true)
+	resultLabel.Text = "MAKE YOUR MOVE"
+end)
+
+walkAwayBtn.Activated:Connect(function()
+	if not inMatch then
+		return
+	end
+	inMatch = false
+	awaiting = false
+	Remotes.QuitMatch:FireServer()
+	botSays("COME BACK ANY TIME.")
+	show(returnScreen)
+end)
 
 coopBtn.Activated:Connect(function()
 	submit("C")
@@ -744,7 +1078,18 @@ defectBtn.Activated:Connect(function()
 	submit("D")
 end)
 UserInputService.InputBegan:Connect(function(input, processed)
-	if processed or not gameScreen.Visible then
+	if processed then
+		return
+	end
+	if input.KeyCode == Enum.KeyCode.M and not inMatch then
+		if root.Visible then
+			show(nil)
+		else
+			show(menuScreen)
+		end
+		return
+	end
+	if not gameScreen.Visible then
 		return
 	end
 	if input.KeyCode == Enum.KeyCode.C then
@@ -763,6 +1108,12 @@ end)
 
 Remotes.MatchStarted.OnClientEvent:Connect(function(data)
 	inMatch = true
+	finalRound = false
+	currentNpc = data.npc
+	if data.fromWorld then
+		returnScreen = nil
+	end
+	botSays("LET'S PLAY. COOPERATE... OR NOT?")
 	awaiting = false
 	clearHistory()
 	opponentLabel.Text = "VS " .. string.upper(data.opponent)
@@ -801,8 +1152,21 @@ Remotes.RoundResult.OnClientEvent:Connect(function(r)
 	botScore.Text = r.botScore .. " BOT"
 	roundLabel.Text = "ROUND " .. (r.round + 1)
 	addHistory(r.round, r.playerMove, r.botMove)
+	if r.botSlipped then
+		botSays("OOPS! MY HAND SLIPPED.")
+	elseif r.botMove == "C" then
+		botSays(r.playerMove == "C" and "TOGETHER WE WIN." or "I TRUSTED YOU...")
+	else
+		botSays(r.playerMove == "C" and "SORRY, NOTHING PERSONAL." or "TWO CAN PLAY THIS GAME.")
+	end
 	awaiting = false
-	setButtonsEnabled(true)
+	if r.final then
+		finalRound = true
+		roundLabel.Text = "FINAL ROUND!"
+		setButtonsEnabled(false)
+	else
+		setButtonsEnabled(true)
+	end
 end)
 
 Remotes.MatchOver.OnClientEvent:Connect(function(s)
@@ -811,6 +1175,13 @@ Remotes.MatchOver.OnClientEvent:Connect(function(s)
 		or ((s.playerScore < s.botScore) and "YOU LOSE" or "DRAW")
 	resultTitle.Text = outcome
 	resultTitle.TextColor3 = (s.playerScore >= s.botScore) and COLORS.green or COLORS.red
+	if s.playerScore > s.botScore then
+		botSays("WELL PLAYED.")
+	elseif s.playerScore < s.botScore then
+		botSays("BETTER LUCK NEXT TIME.")
+	else
+		botSays("A FAIR SPLIT.")
+	end
 
 	local lines = {
 		"MATCH ENDED AFTER " .. s.rounds .. " ROUNDS",
@@ -887,11 +1258,26 @@ end)
 evoBackBtn.Activated:Connect(function()
 	show(menuScreen)
 end)
+closeMenuBtn.Activated:Connect(function()
+	show(nil)
+end)
+hudMenuBtn.Activated:Connect(function()
+	show(menuScreen)
+end)
+buildBtn.Activated:Connect(function()
+	refreshBuilder()
+	show(builderScreen)
+end)
+builderBack.Activated:Connect(function()
+	show(menuScreen)
+end)
+Remotes.Notify.OnClientEvent:Connect(showToast)
 ecoPlayBtn.Activated:Connect(function()
 	returnScreen = evoScreen
 	Remotes.StartMatch:FireServer("Ecosystem")
 end)
 Remotes.EvolutionUpdate.OnClientEvent:Connect(function(snap)
+	updateHud(snap)
 	if evoScreen.Visible then
 		renderEvolution(snap)
 	end
@@ -900,4 +1286,6 @@ backBtn2.Activated:Connect(function()
 	show(menuScreen)
 end)
 
-show(menuScreen)
+updateHud(Remotes.GetEvolution:InvokeServer())
+show(nil) -- start in the arena
+showToast("WELCOME TO THE ARCADE. PRESS M FOR THE MENU.")

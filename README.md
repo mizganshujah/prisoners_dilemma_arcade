@@ -2,6 +2,21 @@
 
 A retro arcade Roblox game built on the **Iterated Prisoner's Dilemma**, the best-known model in game theory for trust and cooperation. You play against AI opponents that use classic strategies, including a **Q-learning agent that keeps learning from every match played on the server**.
 
+## The arena
+You spawn as **your own avatar** in a neon, retro arena at night. The bots stand on glowing pads in a ring:
+- **Walk up to a bot and press `E`** to challenge it. You stand still, the bot turns to face you, and it reacts to each round in a chat bubble.
+- **Bots grow and shrink with their species' population share** in the evolution ecosystem (below). Extinct species turn into see-through ghosts.
+- **A giant screen** shows the current generation, era, noise level and leading species.
+- **Press `M`** for the menu: quick play, tournament, the evolution graphs and the Bot Builder. **Walk away** ends a match at any time.
+
+### Bot Builder: release your own strategy into the world
+Design a strategy with three settings: your first move, the chance you cooperate after the opponent cooperated, and the chance you cooperate after they defected. Presets (Saint, Mirror, Forgiver, Shark, Trickster) give you a starting point. While you edit, the builder:
+- tells you which classic strategy your design resembles
+- runs a live tournament on your device and predicts your bot's rank
+- checks Axelrod's qualities: is it nice, does it retaliate, does it forgive?
+
+**Deploy** spawns your bot in the outer ring **wearing your avatar**. Other players can challenge it, it enters the tournament, and it competes in the evolution ecosystem, where it thrives or goes extinct based on how well it actually does. Bot names go through Roblox's text filter, and a bot leaves when its creator leaves.
+
 ## How to play
 Each round, you and the bot secretly choose **COOPERATE** or **DEFECT**:
 
@@ -72,10 +87,12 @@ src/shared/GameConfig.lua       Payoff matrix and match rules
 src/shared/Strategies.lua       All AI strategies, including the Q-Learner
 src/shared/MatchEngine.lua      Scoring, noise, matches, tournament (pure Lua, testable)
 src/shared/Evolution.lua        Replicator dynamics, eras, mutation, human model
-src/server/GameServer.server.lua  Server-side match logic (the client can't cheat)
+src/server/GameServer.server.lua  Server: matches, ecosystem, bot builder (the client can't cheat)
+src/server/World.lua            Builds the 3D arena and the bot NPCs
 src/client/RetroUI.client.lua   Retro CRT-style UI, built entirely in code
 tests/run_tests.lua             Offline unit tests for the game-theory logic
 tests/evolution_tests.lua       Tests for the evolutionary dynamics
+tests/headless/                 Headless play-through: a mock Roblox engine runs the real scripts
 ```
 
 ## Setup
@@ -87,7 +104,7 @@ tests/evolution_tests.lua       Tests for the evolutionary dynamics
 
 ### Option B: copy and paste into Studio
 1. **ReplicatedStorage**: add a **Folder** named `Shared` containing four **ModuleScripts** named `GameConfig`, `Strategies`, `MatchEngine` and `Evolution`. Paste in the matching files.
-2. **ServerScriptService**: add a **Script** named `GameServer` and paste in `GameServer.server.lua`.
+2. **ServerScriptService**: add a **Folder** named `Server`. Inside it, add a **Script** named `GameServer` (paste in `GameServer.server.lua`) and a **ModuleScript** named `World` (paste in `World.lua`).
 3. **StarterPlayer → StarterPlayerScripts**: add a **LocalScript** named `RetroUI` and paste in `RetroUI.client.lua`.
 4. Press **Play**.
 
@@ -100,6 +117,13 @@ lua tests/evolution_tests.lua
 ```
 The first suite checks the payoff matrix, each strategy's rules, that the Q-Learner learns to cooperate with Tit For Tat and to exploit Always Cooperate, the match-ending rules, and the tournament.
 
+### Headless play-through
+`tests/headless/` contains a small mock of the Roblox engine: instances, remotes with replication checks, players and a virtual clock. It runs the **real** server and client scripts together in one Luau process while a scripted player plays: opening menus, playing matches at full speed, deploying a bot, challenging it with a proximity prompt, walking away, and letting generations pass. It needs the [Luau](https://github.com/luau-lang/luau/releases) command-line tool:
+```
+python3 tests/headless/bundle.py build/headless.luau
+luau build/headless.luau
+```
+
 The evolution suite checks results from the research literature:
 - An exploiter (Always Defect) booms while there are cooperators to feed on, then collapses once they're gone.
 - A small cluster of Tit For Tat can invade a world of defectors.
@@ -108,5 +132,5 @@ The evolution suite checks results from the research literature:
 
 ## Ideas to extend it
 - Save the Q-Learner's brain with `DataStoreService` so it keeps learning across servers
-- Player-vs-player matches between two real players
+- Player-vs-player matches: walk up to another player and challenge them
 - A spatial version where strategies live on a grid and only play their neighbours, so cooperators can survive in clusters

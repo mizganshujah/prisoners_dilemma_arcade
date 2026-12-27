@@ -3,14 +3,20 @@
   "tree": {
     "$className": "DataModel",
     "ReplicatedStorage": {
-      "Shared": { "$path": "src/shared" }
+      "Shared": {
+        "$path": "src/shared"
+      }
     },
     "ServerScriptService": {
-      "GameServer": { "$path": "src/server/GameServer.server.lua" }
+      "Server": {
+        "$path": "src/server"
+      }
     },
     "StarterPlayer": {
       "StarterPlayerScripts": {
-        "RetroUI": { "$path": "src/client/RetroUI.client.lua" }
+        "RetroUI": {
+          "$path": "src/client/RetroUI.client.lua"
+        }
       }
     }
   }

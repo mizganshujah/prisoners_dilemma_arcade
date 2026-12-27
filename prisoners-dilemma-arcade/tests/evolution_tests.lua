@@ -95,6 +95,20 @@ test("weighted sampling respects exclusions", function()
 	end
 end)
 
+test("a player-built species can join and leave", function()
+	local evo = run(world({ "Tit For Tat", "Always Defect" }, 0), 3)
+	local custom = Strategies.makeReactive("Custom", "", function() return { first = 1, afterC = 1, afterD = 0.3 } end)
+	evo:addSpecies(custom, 0.1)
+	assert(math.abs(evo:shareOf("Custom") - 0.1) < 1e-9, "starts at 10%")
+	evo:step()
+	assert(#evo.history[#evo.history] == 3, "history tracks the new species")
+	assert(evo:removeSpecies("Custom"), "removed")
+	local s = 0
+	for _, x in ipairs(evo.shares) do s = s + x end
+	assert(math.abs(s - 1) < 1e-9 and #evo.species == 2, "population renormalised")
+	for _, h in ipairs(evo.history) do assert(#h == 2, "history trimmed") end
+end)
+
 print("Human model")
 test("records and classifies a Tit For Tat-like player", function()
 	local p = Evolution.newProfile()
