@@ -12,13 +12,27 @@ function MatchEngine.isValidMove(move)
 	return move == "C" or move == "D"
 end
 
--- Play two agents against each other for a fixed number of rounds
-function MatchEngine.playMatch(payoff, agentA, agentB, rounds)
+function MatchEngine.flip(move)
+	return (move == "C") and "D" or "C"
+end
+
+-- Noise: with probability `noise`, a move comes out as the opposite of what was intended
+-- (a misunderstanding, a typo, a bad day). Returns the actual move and whether it slipped.
+function MatchEngine.applyNoise(move, noise, randomValue)
+	if noise and noise > 0 and (randomValue or math.random()) < noise then
+		return MatchEngine.flip(move), true
+	end
+	return move, false
+end
+
+-- Play two agents against each other for a fixed number of rounds.
+-- Agents see (and learn from) the ACTUAL moves, so a slip looks like a real betrayal.
+function MatchEngine.playMatch(payoff, agentA, agentB, rounds, noise)
 	local histA, histB = {}, {}
 	local scoreA, scoreB = 0, 0
 	for _ = 1, rounds do
-		local a = agentA:choose(histA, histB)
-		local b = agentB:choose(histB, histA)
+		local a = MatchEngine.applyNoise(agentA:choose(histA, histB), noise)
+		local b = MatchEngine.applyNoise(agentB:choose(histB, histA), noise)
 		local pa, pb = MatchEngine.score(payoff, a, b)
 		agentA:observe(a, b, pa)
 		agentB:observe(b, a, pb)
