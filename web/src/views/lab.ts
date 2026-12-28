@@ -15,9 +15,12 @@ const cfg = { rounds: 200, noise: 0, gens: 150, mutation: 0, seed: 1, gamma: 0.9
 const slider = (id: string, label: string, min: number, max: number, step: number, value: number, fmt: (v: number) => string) =>
   `<div class="field"><label for="${id}">${label} <output>${fmt(value)}</output></label><input id="${id}" type="range" min="${min}" max="${max}" step="${step}" value="${value}" data-fmt="${id}"></div>`;
 
+/** The Lab opens after the Grand Tournament, so the code is reachable early. */
+export const labOpen = () => isDone('tournament');
+
 export function labView(el: HTMLElement) {
-  if (!isDone('long')) {
-    el.innerHTML = `<section class="band"><div class="wrap panel"><p class="kicker">The Lab</p><h1>Locked</h1><p>The Lab opens once you finish chapter 7, The Long Game. Its experiments make more sense once you know what to look for.</p><a class="btn primary" href="#journey">Back to the journey</a></div></section>`;
+  if (!labOpen()) {
+    el.innerHTML = `<section class="band"><div class="wrap panel"><p class="kicker">The Lab</p><h1>Locked</h1><p>The Lab opens once you finish stop 3, The Grand Tournament. Its experiments make more sense once you have built a strategy of your own.</p><a class="btn primary" href="#journey">Back to the journey</a></div></section>`;
     return;
   }
   let cleanup: (() => void) | undefined;

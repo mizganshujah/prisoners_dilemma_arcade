@@ -79,7 +79,7 @@ export const island: Chapter = {
   concept: 'Evolutionary dynamics: strategies that score well reproduce',
   art: 'island',
   artLabel: 'Bats circling a tree on a tropical island at dusk',
-  intro: `<p>Real vampire bats share blood meals with roost-mates who shared with them (Wilkinson, 1984). Here, each family of bats inherits a sharing rule. Every generation, families grow in proportion to how much they earn against the <i>current</i> colony, so a rule's success depends on who else is around.</p><p>You are the island's naturalist. Before each season, <b>predict how the colony will evolve</b>, then watch. Get <b>4 of 6</b> predictions right to pass.</p>`,
+  intro: `<p>Real vampire bats share blood meals with roost-mates who shared with them (Wilkinson, 1984). Here, each family of bats inherits a sharing rule. Every generation, families grow in proportion to how much they earn against the <i>current</i> colony, so a rule's success depends on who else is around.</p><p>You are the island's naturalist. Before each season, <b>predict how the colony will evolve</b>, then watch. Get <b>3 of 6</b> predictions right to pass.</p>`,
   mount(el, ctx) {
     let si = 0;
     let phase: 'predict' | 'reveal' = 'predict';
@@ -114,7 +114,7 @@ export const island: Chapter = {
           <div class="spacer"></div><div class="grid2"><div class="panel">${qs
             .map((q, qi) => `<p><b>${esc(q.text)}</b><br>You said ${esc(answers[si][qi] || 'nothing')}: <span class="${right[qi] ? 'good' : 'bad'}">${right[qi] ? 'correct' : 'the answer was ' + esc(q.answer)}</span></p>`)
             .join('')}<div class="concept">${esc(sc.lesson(h, ids))}</div>
-          ${si < SCENARIOS.length - 1 ? `<button class="primary" data-act="next">Next season</button>` : `<p class="score">${score} <small>of 6 predictions correct · need 4</small></p>${score >= 4 ? `<button class="primary" data-act="finish">Complete chapter</button>` : ''} <button data-act="restart">Try all three again</button>`}
+          ${si < SCENARIOS.length - 1 ? `<button class="primary" data-act="next">Next season</button>` : `<p class="score">${score} <small>of 6 predictions correct · need 3</small></p>${score >= 3 ? `<button class="primary" data-act="finish">Complete chapter</button>` : ''} <button data-act="restart">Try all three again</button>`}
           </div><div>${si === SCENARIOS.length - 1 ? deeper([
             { title: 'Replicator dynamics', text: 'The rule used here: share(next) = share × fitness ÷ average fitness. It is the workhorse of evolutionary game theory.' },
             { title: 'Evolutionarily stable strategies', text: 'John Maynard Smith asked which strategies, once common, resist invasion. Always Defect resists lone mutants, but not a cluster of reciprocators.' },
@@ -168,7 +168,7 @@ export const island: Chapter = {
         phase = 'predict';
         render();
       },
-      finish: () => ctx.finish(score >= 6 ? 3 : score === 5 ? 2 : 1),
+      finish: () => ctx.finish(score >= 5 ? 3 : score === 4 ? 2 : 1),
     });
     render();
     return () => cleanup?.();

@@ -11,7 +11,7 @@ import { outcome } from '../ui/outcome.ts';
 import { feel } from '../ui/sound.ts';
 
 const RADIO_ROUNDS = 10;
-const TRANSMISSIONS = 5;
+const TRANSMISSIONS = 8;
 
 export const staticCh: Chapter = {
   id: 'static',
@@ -21,7 +21,7 @@ export const staticCh: Chapter = {
   concept: 'Noise, echo feuds, and the right amount of forgiveness',
   art: 'static',
   artLabel: 'Two radio towers across an icy sea with a garbled signal between them',
-  intro: `<p>Every night the outposts radio each other: <b class="good">"we stand down"</b> or <b class="bad">"we attack"</b>. But the storm garbles messages. Sometimes "stand down" arrives as "attack".</p><p>In a world without mistakes, Tit for Tat is hard to beat. In this world, you will need to decide <b>how often to give the other side the benefit of the doubt</b>. Become the most common strategy in both a light storm and a heavy storm to pass.</p>`,
+  intro: `<p>Every night the outposts radio each other: <b class="good">"we stand down"</b> or <b class="bad">"we attack"</b>. But the storm garbles messages. Sometimes "stand down" arrives as "attack".</p><p>In a world without mistakes, Tit for Tat is hard to beat. In this world, you will need to decide <b>how often to give the other side the benefit of the doubt</b>. Become the most common strategy in at least one storm to pass. Win both storms for more stars.</p>`,
   mount(el, ctx) {
     let step = 0;
     // radio duel against Tit for Tat
@@ -33,7 +33,8 @@ export const staticCh: Chapter = {
     let g = 0;
     let runs = 0;
     let last: { g: number; res: ReturnType<typeof staticRun>[] } | null = null;
-    let best: { g: number; min: number } | null = null;
+    let best: { g: number; min: number; stars: number } | null = null;
+    let hint = '';
     const cleanups: Array<() => void> = [];
 
     const render = () => {
@@ -61,9 +62,9 @@ export const staticCh: Chapter = {
           <div class="field"><label for="gen">Forgiveness after an attack <output>${pct(g)}</output></label><input id="gen" type="range" min="0" max="60" step="5" value="${g * 100}"></div>
           <p class="small muted">0% is plain Tit for Tat. The colony also holds Tit for Tat, Grim Trigger, Always Defect, Pavlov, Always Cooperate and Random, equal numbers at the start, evolving for ${STATIC_GENS} generations.</p>
           <button class="primary" data-act="test" ${runs >= TRANSMISSIONS ? 'disabled' : ''}>Test in both storms (${TRANSMISSIONS - runs} tests left)</button>
-          ${best ? `<p class="small">Best so far: ${pct(best.g)} forgiveness, your smallest share ${pct(best.min)}.</p>` : ''}
+          ${hint ? `<p class="small warn">${hint}</p>` : ''}${best ? `<p class="small">Best so far: ${pct(best.g)} forgiveness (${best.stars} ★).</p>` : ''}
           ${last ? last.res.map((r, i) => `<p class="${r.largest ? 'good' : 'bad'}">${i === 0 ? 'Light' : 'Heavy'} storm (${pct(STATIC_NOISE[i])} garbled): you ended at ${pct(r.you)}${r.largest ? ', the most common strategy.' : r.you < 0.01 ? ' and died out.' : ', not the most common.'}</p>`).join('') : ''}
-          ${best ? `<button class="primary" data-act="debrief">Finish (${starsFor(best.min)} ★)</button>` : runs >= TRANSMISSIONS ? `<button data-act="retry">Start over with ${TRANSMISSIONS} new tests</button>` : ''}
+          ${best ? `<button class="primary" data-act="debrief">Finish (${best.stars} ★)</button>` : runs >= TRANSMISSIONS ? `<button data-act="retry">Start over with ${TRANSMISSIONS} new tests</button>` : ''}
           </div><div class="panel">${last ? `<h4>Light storm, forgiveness ${pct(last.g)}</h4><svg class="chart" id="c0"></svg><h4 style="margin-top:14px">Heavy storm</h4><svg class="chart" id="c1"></svg>${legend(series!)}` : `<h3>Think before you test</h3><p class="small">You only have ${TRANSMISSIONS} tests. Too little forgiveness and echo feuds wreck you. Too much and Always Defect learns that it can walk all over you. Is the best amount the same in a light storm as in a heavy one?</p>`}</div></div>`;
         const input = el.querySelector<HTMLInputElement>('#gen')!;
         input.addEventListener('input', () => {
@@ -86,7 +87,6 @@ export const staticCh: Chapter = {
       }
     };
 
-    const starsFor = (min: number) => (min >= 0.75 ? 3 : min >= 0.6 ? 2 : 1);
 
     onAct(el, {
       radio: (m) => {
@@ -116,10 +116,22 @@ export const staticCh: Chapter = {
         runs++;
         const res = STATIC_NOISE.map((n) => staticRun(g, n));
         last = { g, res };
-        if (res.every((r) => r.largest)) {
-          const min = Math.min(...res.map((r) => r.you));
-          if (!best || min > best.min) best = { g, min };
+        const wins = res.filter((r) => r.largest).length;
+        const min = Math.min(...res.map((r) => r.you));
+        if (wins > 0) {
+          const stars = wins === 2 && min >= 0.75 ? 3 : wins === 2 ? 2 : 1;
+          if (!best || stars > best.stars || (stars === best.stars && min > best.min)) best = { g, min, stars };
         }
+        hint =
+          wins === 2 && min >= 0.75
+            ? 'Right in the sweet spot.'
+            : !res[0].largest
+              ? 'Too unforgiving: one garbled message and the feuds never end. Forgive more.'
+              : !res[1].largest && g >= 0.35
+                ? 'Too generous for the heavy storm: the cheats are walking all over you. Forgive a little less.'
+                : !res[1].largest
+                  ? 'The heavy storm still drags you into feuds. Forgive a little more.'
+                  : 'Both storms won. Can you grow even bigger in the heavy one?';
         render();
       },
       retry: () => {
@@ -130,7 +142,7 @@ export const staticCh: Chapter = {
         step = 2;
         render();
       },
-      finish: () => ctx.finish(starsFor(best!.min), ['generous-tit-for-tat', 'pavlov']),
+      finish: () => ctx.finish(best!.stars, ['generous-tit-for-tat', 'pavlov']),
     });
     render();
     return () => cleanups.forEach((f) => f());

@@ -88,7 +88,7 @@ The model slowly forgets old moves, so it reflects how people are playing *now*.
 |---|---------|---------|-------------|
 | 1 | Midnight Exchange | One-shot dilemma, dominance, Nash equilibrium | Swap sealed briefcases with strangers, then derive the equilibrium yourself |
 | 2 | The Silk Ledger | Repeated games, the shadow of the future | Trade with masked merchants and identify each one's hidden rule (probing costs gold) |
-| 3 | The Grand Tournament | Axelrod's tournament, his four properties | Design a strategy from four parameters and place in the top 3 |
+| 3 | The Grand Tournament | Axelrod's tournament, his four properties | Design a strategy from four parameters and place in the top 4 |
 | 4 | The Island | Replicator dynamics | Predict how a colony of vampire bats evolves, then watch the population chart |
 | 5 | The Frontier | Network reciprocity (Nowak & May) | Place a few settlers on a grid so they take over the map |
 | 6 | The Static | Noise and generosity | Feel an echo feud, then tune forgiveness to win in a light storm and a heavy one |
@@ -97,7 +97,7 @@ The model slowly forgets old moves, so it reflects how people are playing *now*.
 Other parts of the site:
 
 - **Codex**: one card per strategy. Each card explains how the strategy thinks, how it plays against you, its weak spot and its origin, and shows the exact function the game runs. Cards unlock as you meet each strategy on the journey.
-- **Lab**: unlocks after chapter 7. It has a tournament sandbox, an evolution sandbox (noise, mutation), and a Q-learning agent that only learns to cooperate with Tit for Tat when it values the future.
+- **Lab**: unlocks after chapter 3. It has a tournament sandbox, an evolution sandbox (noise, mutation), and a Q-learning agent that only learns to cooperate with Tit for Tat when it values the future.
 - **Library**: the key concepts, plus the papers, books and courses to study next.
 
 ```bash

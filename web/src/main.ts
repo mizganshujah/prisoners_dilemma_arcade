@@ -3,7 +3,7 @@ import { init, onSave, totalStars, isDone } from './ui/state.ts';
 import { hubView } from './views/hub.ts';
 import { codexView } from './views/codex.ts';
 import { libraryView } from './views/library.ts';
-import { labView } from './views/lab.ts';
+import { labView, labOpen } from './views/lab.ts';
 import { chapterView } from './views/chapter.ts';
 import { runIntro, shouldShowIntro } from './ui/intro.ts';
 import { soundOn, toggleSound, play } from './ui/sound.ts';
@@ -15,7 +15,7 @@ let teardown: void | (() => void);
 
 function topbar(route: string) {
   const link = (h: string, label: string, locked = false) => `<a href="#${h}" class="${locked ? 'locked' : ''}" ${route === h || (h === 'journey' && route.startsWith('ch-')) ? 'aria-current="page"' : ''}>${label}</a>`;
-  return `<header class="top"><a class="logo" href="#journey">LONG GAME</a><nav class="nav" aria-label="Main">${link('journey', 'Journey')}${link('codex', 'Codex')}${link('lab', 'Lab', !isDone('long'))}${link('library', 'Library')}</nav><span class="stars-total" title="Stars earned">★ ${totalStars()}</span><button class="iconbtn" data-sound aria-pressed="${soundOn()}">Sound ${soundOn() ? 'on' : 'off'}</button></header>`;
+  return `<header class="top"><a class="logo" href="#journey">LONG GAME</a><nav class="nav" aria-label="Main">${link('journey', 'Journey')}${link('codex', 'Codex')}${link('lab', 'Lab', !labOpen())}${link('library', 'Library')}</nav><span class="stars-total" title="Stars earned">★ ${totalStars()}</span><button class="iconbtn" data-sound aria-pressed="${soundOn()}">Sound ${soundOn() ? 'on' : 'off'}</button></header>`;
 }
 
 function route() {

@@ -28,7 +28,7 @@ export const frontier: Chapter = {
   concept: 'Network reciprocity: cooperators survive in clusters',
   art: 'frontier',
   artLabel: 'A grid of territories with a green cluster of settlers among red raiders',
-  intro: `<p>So far everyone met everyone. In real life you mostly deal with neighbours. Here, every homestead is either a <b class="bad">raider</b> (Always Defect) or a <b class="good">settler</b> (Tit for Tat). Each season, every homestead trades with its eight neighbours, then copies whichever neighbour, itself included, earned the most.</p><p>You command a handful of settlers dropped into raider country. <b>Place them so that settlers cover most of the map after ${GENS} generations.</b> Clear the first three maps to pass; the fourth is for the brave.</p>`,
+  intro: `<p>So far everyone met everyone. In real life you mostly deal with neighbours. Here, every homestead is either a <b class="bad">raider</b> (Always Defect) or a <b class="good">settler</b> (Tit for Tat). Each season, every homestead trades with its eight neighbours, then copies whichever neighbour, itself included, earned the most.</p><p>You command a handful of settlers dropped into raider country. <b>Place them so that settlers cover most of the map after ${GENS} generations.</b> Clear the first two maps to pass; the last two earn extra stars.</p>`,
   mount(el, ctx) {
     let li = 0;
     let placed = new Set<number>();
@@ -64,9 +64,9 @@ export const frontier: Chapter = {
           <p class="small muted">A raider next to a settler always beats that settler one-on-one. Settlers can only win by having settlers around them.</p>
           ${done ? `<p class="feedback ${won ? 'good' : 'bad'}">${won ? 'The settlement spread across the frontier.' : 'The raiders overran the settlers.'}</p>` : ''}
           ${won ? (li < LEVELS.length - 1 ? `<button class="primary" data-act="next">Next map</button>` : '') : ''}
-          ${cleared[2] ? `<div class="spacer"></div><button class="primary" data-act="finish">Complete chapter</button>` : ''}
+          ${cleared[1] ? `<div class="spacer"></div><button class="primary" data-act="finish">Complete chapter</button>` : ''}
         </div></div>
-        ${cleared[2] ? `<div class="spacer"></div><div class="grid2"><div class="panel"><h2>Friends protect friends</h2><div class="concept">In a well-mixed crowd, a lone cooperator is eaten alive. But when interactions are local, a <b>cluster</b> of cooperators earns enough from its own members to outscore the raiders on its border, and then it grows. Nowak and May called this network reciprocity.</div><p>Notice how the shorter the relationships, the bigger and more compact your cluster had to be. The shadow of the future and the shape of the network trade off against each other.</p></div>${deeper([
+        ${cleared[1] ? `<div class="spacer"></div><div class="grid2"><div class="panel"><h2>Friends protect friends</h2><div class="concept">In a well-mixed crowd, a lone cooperator is eaten alive. But when interactions are local, a <b>cluster</b> of cooperators earns enough from its own members to outscore the raiders on its border, and then it grows. Nowak and May called this network reciprocity.</div><p>Notice how the shorter the relationships, the bigger and more compact your cluster had to be. The shadow of the future and the shape of the network trade off against each other.</p></div>${deeper([
           { title: 'Nowak & May (1992)', text: 'Their paper "Evolutionary games and spatial chaos" produced kaleidoscopic patterns of cooperators and defectors that never settle down.' },
           { title: 'Real networks', text: 'Cities, social media and supply chains are networks too. Search "cooperation on graphs" (Ohtsuki et al., 2006): cooperation wins when the benefit-to-cost ratio is larger than the average number of neighbours.' },
         ])}</div>` : ''}`;
@@ -132,7 +132,7 @@ export const frontier: Chapter = {
         render();
       },
       finish: () => {
-        const stars = 1 + (cleared[3] ? 1 : 0) + (attempts <= 6 ? 1 : 0);
+        const stars = 1 + (cleared[2] ? 1 : 0) + (cleared[3] ? 1 : 0);
         ctx.finish(stars);
       },
     });

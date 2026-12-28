@@ -66,7 +66,7 @@ export const longGame: Chapter = {
   concept: 'Putting it together: from tournaments to trenches, bats and treaties',
   art: 'long',
   artLabel: 'A road running towards a dawn sun over a glowing grid',
-  intro: `<p>You have seen cooperation die in a single exchange and rise again over repeated ones. You have watched exploiters starve, clusters spread and forgiveness pay off in the static. The last test is whether you can recognise the same game when it does not look like a game. Get <b>5 of 6</b> right to finish.</p>`,
+  intro: `<p>You have seen cooperation die in a single exchange and rise again over repeated ones. You have watched exploiters starve, clusters spread and forgiveness pay off in the static. The last test is whether you can recognise the same game when it does not look like a game. Get <b>4 of 6</b> right to finish.</p>`,
   mount(el, ctx) {
     let step = 0;
     let qi = 0;
@@ -82,11 +82,11 @@ export const longGame: Chapter = {
           <div style="display:grid;gap:8px">${c.opts.map((o, i) => `<button class="choice ${answered !== null && i === c.right && answered === c.right ? 'right' : ''} ${answered === i && i !== c.right ? 'wrong' : ''}" data-act="answer" data-arg="${i}" ${answered === c.right ? 'disabled' : ''}>${esc(o)}</button>`).join('')}</div>
           <p class="feedback ${answered === c.right ? 'good' : 'bad'}">${answered === null ? '' : answered === c.right ? '' : 'Not that one. Think about which chapter this situation echoes.'}</p>
           ${answered === c.right ? `<p class="small">${esc(c.why)}</p><button class="primary" data-act="nextq">${qi + 1 < CASES.length ? 'Next case' : 'See results'}</button>` : ''}
-          </div><div class="panel deep"><h3>Score</h3><p class="score">${correct} <small>right first time · need 5 of 6</small></p></div></div>`;
+          </div><div class="panel deep"><h3>Score</h3><p class="score">${correct} <small>right first time · need 4 of 6</small></p></div></div>`;
       } else if (step === 1) {
         const p = profileOf(progress.matches);
-        const passed = correct >= 5;
-        el.innerHTML = `${steps}<div class="grid2"><div class="panel">${passed ? '' : `<h3 class="bad">${correct} of 6 right first time</h3><p>You need 5. <button data-act="restart">Try the cases again</button></p>`}
+        const passed = correct >= 4;
+        el.innerHTML = `${steps}<div class="grid2"><div class="panel">${passed ? '' : `<h3 class="bad">${correct} of 6 right first time</h3><p>You need 4. <button data-act="restart">Try the cases again</button></p>`}
           <h2>Which strategy are you?</h2>${p ? `<p>Across the ${p.moves} moves you made in the Ledger and the Static, you:</p>
           <ul><li>opened with cooperation in <b>${pct(p.first)}</b> of relationships,</li><li>cooperated after they cooperated <b>${pct(p.afterC)}</b> of the time,</li><li>and cooperated after they defected <b>${pct(p.afterD)}</b> of the time.</li></ul>
           <p>The closest classic strategy is <b style="color:${byId(p.closest).color}">${esc(byId(p.closest).name)}</b>: ${esc(CODEX[p.closest].tagline)}</p>
@@ -132,7 +132,7 @@ export const longGame: Chapter = {
         step = 2;
         render();
       },
-      finish: () => ctx.finish(correct === 6 ? 3 : 2),
+      finish: () => ctx.finish(correct === 6 ? 3 : correct === 5 ? 2 : 1),
     });
     render();
   },

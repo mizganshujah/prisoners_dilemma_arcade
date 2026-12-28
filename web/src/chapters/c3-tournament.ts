@@ -27,7 +27,7 @@ export const arena: Chapter = {
   concept: 'Axelrod\'s tournament and the four properties of successful strategies',
   art: 'tournament',
   artLabel: 'A stadium scoreboard ranking strategy programs',
-  intro: `<p>In 1980 the political scientist Robert Axelrod invited experts to submit computer programs to play the iterated dilemma against each other. Every program met every other one, and its own twin, for ${ROUNDS} rounds. The winner was the shortest program of all.</p><p>Now you enter. Design a rule, run the tournament, and finish in the <b>top 3</b> to pass. Finish second or better for two stars, and do it with all four traits lit (see below) for three.</p>`,
+  intro: `<p>In 1980 the political scientist Robert Axelrod invited experts to submit computer programs to play the iterated dilemma against each other. Every program met every other one, and its own twin, for ${ROUNDS} rounds. The winner was the shortest program of all.</p><p>Now you enter. Design a rule, run the tournament, and finish in the <b>top 4</b> to pass. Finish second or better for two stars, and do it with all four traits lit (see below) for three.</p>`,
   mount(el, ctx) {
     const d: BotDesign = { first: 1, afterC: 1, afterD: 0, grudge: 0 };
     let result: ReturnType<typeof tournament> | null = null;
@@ -60,11 +60,11 @@ export const arena: Chapter = {
       const theirs = field.map((_, j) => result!.h2h[j][youIdx]);
       const outscored = field.filter((_, j) => h2h[j] > theirs[j]).length;
       const color = (id: string) => (id === 'you' ? '#f3eefc' : STRATEGIES.find((x) => x.id === id)!.color);
-      return `<div class="panel"><h3 class="${rank <= 3 ? 'good' : 'bad'}">You finished #${rank} of ${s.length}</h3>
+      return `<div class="panel"><h3 class="${rank <= 4 ? 'good' : 'bad'}">You finished #${rank} of ${s.length}</h3>
         ${bars(s.map((x) => ({ name: x.id === 'you' ? 'Your program' : x.name, value: x.avg, color: color(x.id), me: x.id === 'you' })))}
         <p class="small muted">Average points per round across all matches.</p>
         <h3 style="margin-top:20px">Your matches, one by one</h3>
-        <p class="small">You outscored <b>${outscored}</b> of ${field.length} opponents head-to-head.${rank <= 3 && outscored <= 3 ? ' Yet you are near the top: winning a tournament is not about beating your opponent.' : ''}</p>
+        <p class="small">You outscored <b>${outscored}</b> of ${field.length} opponents head-to-head.${rank <= 4 && outscored <= 3 ? ' Yet you are near the top: winning a tournament is not about beating your opponent.' : ''}</p>
         ${bars(
           field.map((f, j) => ({ name: f.name, value: h2h[j], color: h2h[j] >= theirs[j] ? '#35e0b0' : '#ff4d6d', label: `${h2h[j].toFixed(2)} / ${theirs[j].toFixed(2)}` })),
           5,
@@ -74,8 +74,8 @@ export const arena: Chapter = {
     };
 
     const render = () => {
-      el.innerHTML = `${stepsBar(['Design', 'Compete', 'Debrief'], result ? (best <= 3 ? 2 : 1) : 0)}<div class="grid2">${controls()}${results()}</div>
-        ${best <= 3 ? `<div class="spacer"></div><div class="grid2"><div class="panel"><h2>Why the simple, nice programs win</h2>
+      el.innerHTML = `${stepsBar(['Design', 'Compete', 'Debrief'], result ? (bestStars > 0 ? 2 : 1) : 0)}<div class="grid2">${controls()}${results()}</div>
+        ${bestStars > 0 ? `<div class="spacer"></div><div class="grid2"><div class="panel"><h2>Why the simple, nice programs win</h2>
         <p>Axelrod found that the top programs shared four properties. They were <b>nice</b> (never the first to defect), <b>retaliating</b> (they punished defection straight away), <b>forgiving</b> (they went back to cooperating) and <b>clear</b> (opponents could quickly work out how to get along with them).</p>
         <div class="concept">Tit for Tat never beats a single opponent: at best it ties. It wins because it earns a lot with everyone who is willing to cooperate, and loses little to those who are not. The game is not zero-sum, so your score does not have to come out of someone else's.</div>
         <p>His advice: don't be envious, don't be the first to defect, reciprocate both cooperation and defection, and don't be too clever.</p></div>
@@ -108,7 +108,7 @@ export const arena: Chapter = {
         const rank = result.standings.findIndex((x) => x.id === 'you') + 1;
         best = Math.min(best, rank);
         const allTraits = Object.values(designTraits(d)).every(Boolean);
-        const stars = rank > 3 ? 0 : rank === 3 ? 1 : allTraits ? 3 : 2;
+        const stars = rank > 4 ? 0 : rank >= 3 ? 1 : allTraits ? 3 : 2;
         bestStars = Math.max(bestStars, stars);
         render();
       },

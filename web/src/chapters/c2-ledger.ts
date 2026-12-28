@@ -10,8 +10,8 @@ import { outcome } from '../ui/outcome.ts';
 import { feel } from '../ui/sound.ts';
 
 const TRADES = 10;
-const GOLD_TARGET = 80;
-const SEAL_TARGET = 3;
+const GOLD_TARGET = 70;
+const SEAL_TARGET = 2;
 const NAMES = ['Mira of the Salt Road', 'Old Teodor', 'The Brothers Kade', 'Widow Lune'];
 const POOLS = [
   ['tit-for-tat', 'generous-tit-for-tat', 'tit-for-two-tats'],
@@ -105,7 +105,7 @@ export const ledger: Chapter = {
         const g = gold();
         const passed = seals >= SEAL_TARGET && g >= GOLD_TARGET;
         const allExact = merchants.every((m) => m.guess === m.sid);
-        const stars = !passed ? 0 : allExact && g >= 90 ? 3 : seals >= 3.5 ? 2 : 1;
+        const stars = !passed ? 0 : allExact && g >= 85 ? 3 : seals >= 3 ? 2 : 1;
         el.innerHTML = `${steps}<div class="row" style="gap:30px;margin-bottom:16px"><div class="score ${g >= GOLD_TARGET ? 'good' : 'bad'}">${g} <small>gold of ${GOLD_TARGET}</small></div><div class="score ${seals >= SEAL_TARGET ? 'good' : 'bad'}">${seals} <small>seals of ${SEAL_TARGET}</small></div></div>
           <div class="grid2"><div class="panel"><h2>${passed ? 'The guild grants your charter' : 'No charter this season'}</h2>
           ${merchants
