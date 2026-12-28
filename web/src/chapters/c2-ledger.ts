@@ -6,6 +6,8 @@ import { points } from '../engine/match.ts';
 import type { Move } from '../engine/types.ts';
 import { CODEX } from '../content/codex.ts';
 import { recordMoves } from '../ui/state.ts';
+import { outcome } from '../ui/outcome.ts';
+import { feel } from '../ui/sound.ts';
 
 const TRADES = 10;
 const GOLD_TARGET = 80;
@@ -34,15 +36,17 @@ export const ledger: Chapter = {
   concept: 'Repeated games, the shadow of the future, and reading an opponent\'s strategy',
   art: 'ledger',
   artLabel: 'Merchant sailing ships crossing a moonlit sea',
-  intro: `<p>This time the strangers come back. Each season you trade ten times with each of four merchants. In every trade, both sides either ship <b class="good">honest goods</b> or a <b class="bad">crate of rocks</b>, with the same payoffs as the garage.</p><p>Each merchant secretly follows one fixed rule. To earn your trading charter you need <b>${GOLD_TARGET} gold</b> and <b>${SEAL_TARGET} guild seals</b>, which you win by naming each merchant's rule correctly at the end. Being nice earns gold. Testing them earns knowledge. You cannot have all of both.</p>`,
+  intro: `<p>This time the strangers come back. Each season you trade ten times with each of four merchants. In every trade, both sides either ship <b class="good">honest silk</b> or a <b class="bad">crate of rocks</b>, with the same payoffs as the garage.</p><p>Each merchant secretly follows one fixed rule. To earn your trading charter you need <b>${GOLD_TARGET} gold</b> and <b>${SEAL_TARGET} guild seals</b>, which you win by naming each merchant's rule correctly at the end. Being nice earns gold. Testing them earns knowledge. You cannot have all of both.</p>`,
   mount(el, ctx) {
     let step = 0;
     let sel = 0;
     let merchants: Merchant[] = [];
     let attempts = 0;
+    let lastTrade: { i: number; you: Move; them: Move } | null = null;
 
     const newSeason = () => {
       attempts++;
+      lastTrade = null;
       const ids = POOLS.map((pool) => pick(pool));
       merchants = shuffle(ids).map((sid, i) => ({ name: NAMES[i], sid, you: [], them: [], guess: '' }));
       sel = 0;
@@ -76,8 +80,8 @@ export const ledger: Chapter = {
           <div class="grid2"><div class="panel">
             <h3>Trading with ${esc(m.name)}</h3>
             <div class="ledger"><span class="who">You</span>${tape([...m.you, ...Array(left).fill('empty')].map((x) => x))}<span class="who">Them</span>${tape([...m.them, ...Array(left).fill('empty')])}</div>
-            <div class="spacer"></div>
-            ${left > 0 ? `<div class="row"><button class="big coop" data-act="trade" data-arg="C">Ship honest goods</button><button class="big def" data-act="trade" data-arg="D">Ship rocks</button></div>` : `<p class="muted">Season over with ${esc(m.name)}.</p>`}
+            ${lastTrade && lastTrade.i === sel ? outcome('ledger', lastTrade.you, lastTrade.them, m.name) : '<div class="spacer"></div>'}
+            ${left > 0 ? `<div class="row"><button class="big coop" data-act="trade" data-arg="C">Ship honest silk <kbd>C</kbd></button><button class="big def" data-act="trade" data-arg="D">Ship rocks <kbd>D</kbd></button></div>` : `<p class="muted">Season over with ${esc(m.name)}.</p>`}
             ${tradesLeft() === 0 ? `<div class="spacer"></div><button class="primary" data-act="toGuess">Name their rules</button>` : ''}
           </div><div class="panel deep"><h3>How to think about it</h3>
             <p class="small">Everyone looks the same while you are cooperating: a saint, Tit for Tat and Grim Trigger all ship honest goods back. Only a defection reveals the difference, and against Grim Trigger it costs you every remaining trade.</p>
@@ -130,14 +134,17 @@ export const ledger: Chapter = {
         const m = merchants[sel];
         if (m.you.length >= TRADES) return;
         const p = byId(m.sid).p(m.them, m.you);
-        m.them.push(Math.random() < p ? 'C' : 'D');
+        const them: Move = Math.random() < p ? 'C' : 'D';
+        m.them.push(them);
         m.you.push(mv as Move);
+        lastTrade = { i: sel, you: mv as Move, them };
         if (m.you.length === TRADES) {
           recordMoves(m.you, m.them);
           const nextOpen = merchants.findIndex((x) => x.you.length < TRADES);
           if (nextOpen >= 0) sel = nextOpen;
         }
         render();
+        feel(el.querySelector('.grid2 .panel'), mv as Move, them);
       },
       toGuess: () => {
         step = 1;

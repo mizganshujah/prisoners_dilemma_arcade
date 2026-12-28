@@ -7,6 +7,8 @@ import { staticRun, STATIC_NOISE, STATIC_GENS } from '../engine/static.ts';
 import { byId } from '../engine/strategies.ts';
 import { stackedArea, legend } from '../ui/charts.ts';
 import { recordMoves } from '../ui/state.ts';
+import { outcome } from '../ui/outcome.ts';
+import { feel } from '../ui/sound.ts';
 
 const RADIO_ROUNDS = 10;
 const TRANSMISSIONS = 5;
@@ -48,7 +50,8 @@ export const staticCh: Chapter = {
             <span class="who">They sent</span><div class="tape">${theirs.map((m) => `<span class="mv ${m}">${m}</span>`).join('')}</div>
             <span class="who">You heard</span><div class="tape">${heard.map((m, i) => `<span class="mv ${m} ${m !== theirs[i] ? 'x' : ''}">${m}</span>`).join('')}</div>
           </div><p class="small muted">Dashed outline = garbled by the storm.</p>
-          ${done ? '' : `<div class="row"><button class="big coop" data-act="radio" data-arg="C">"We stand down"</button><button class="big def" data-act="radio" data-arg="D">"We attack"</button></div>`}
+          ${sent.length ? outcome('static', sent[sent.length - 1], heard[heard.length - 1]) + (arrived[arrived.length - 1] !== sent[sent.length - 1] ? '<p class="small warn">The storm garbled your message: they heard an attack.</p>' : heard[heard.length - 1] !== theirs[theirs.length - 1] ? '<p class="small warn">The storm garbled their message. Did they really attack?</p>' : '') : ''}
+          ${done ? '' : `<div class="row"><button class="big coop" data-act="radio" data-arg="C">"We stand down" <kbd>C</kbd></button><button class="big def" data-act="radio" data-arg="D">"We attack" <kbd>D</kbd></button></div>`}
           ${done ? `<p>Your score: <b>${sent.reduce((s, m, i) => s + points(m, theirs[i]), 0)}</b>. ${garbled.filter(Boolean).length} messages were garbled.</p><button class="primary" data-act="toPuzzle">What went wrong?</button>` : ''}
           </div><div class="panel deep"><h3>Watch for the echo</h3><p class="small">When one of your peaceful messages arrives as an attack, Tit for Tat attacks back. If you then retaliate for <i>that</i>, the two of you trade blows forever: C D, D C, D C... This is an <b>echo feud</b>, and two perfectly reasonable Tit for Tats cannot escape it alone.</p><p class="small">You can only see what you <i>heard</i>. Did they really attack, or was it the storm?</p></div></div>`;
       } else if (step === 1) {
@@ -100,6 +103,7 @@ export const staticCh: Chapter = {
         heard.push(h);
         if (sent.length === RADIO_ROUNDS) recordMoves(sent, heard);
         render();
+        feel(el.querySelector('.panel'), mine, h);
       },
       toPuzzle: () => {
         step = 1;

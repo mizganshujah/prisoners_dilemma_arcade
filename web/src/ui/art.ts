@@ -27,32 +27,6 @@ const grid = (horizon: number, color: string, w = 600, h = 380) => {
   return out;
 };
 
-export function hero(): string {
-  const p = 'h' + uid++;
-  return `<svg class="scene" viewBox="0 0 1200 520" preserveAspectRatio="xMidYMax slice" role="img" aria-label="A retro sunset over a glowing grid, with two silhouettes facing each other">
-  <defs>${sky(p + 's', '#120c22', '#2a1240', '#7a2152')}
-    <linearGradient id="${p}sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe29a"/><stop offset=".55" stop-color="#ff8a5b"/><stop offset="1" stop-color="#ff3d8b"/></linearGradient>
-    <clipPath id="${p}c"><rect x="0" y="0" width="1200" height="352"/></clipPath></defs>
-  <rect width="1200" height="520" fill="url(#${p}s)"/>
-  ${stars(70, 260, 7).replace(/cx="([\d.]+)"/g, (_, x) => `cx="${(+x * 2).toFixed(1)}"`)}
-  <g clip-path="url(#${p}c)">
-    <circle cx="830" cy="300" r="150" fill="url(#${p}sun)"/>
-    ${[0, 1, 2, 3, 4].map((i) => `<rect x="660" y="${262 + i * 18}" width="340" height="${3 + i * 1.6}" fill="#2a1240"/>`).join('')}
-  </g>
-  <path d="M0 352 L140 290 L230 320 L360 250 L470 318 L560 352Z" fill="#1d0f33"/>
-  <path d="M640 352 L760 300 L840 330 L960 270 L1080 322 L1200 300 L1200 352Z" fill="#1d0f33"/>
-  <rect y="352" width="1200" height="168" fill="#0e0b16"/>
-  ${grid(352, '#ff4fbf', 1200, 520)}
-  <g transform="translate(730 300)" fill="#07050d">
-    <circle cx="0" cy="0" r="13"/><path d="M-16 16 Q0 8 16 16 L20 62 L-20 62Z"/><rect x="-14" y="60" width="11" height="40"/><rect x="3" y="60" width="11" height="40"/>
-  </g>
-  <g transform="translate(930 300)" fill="#07050d">
-    <circle cx="0" cy="0" r="13"/><path d="M-16 16 Q0 8 16 16 L20 62 L-20 62Z"/><rect x="-14" y="60" width="11" height="40"/><rect x="3" y="60" width="11" height="40"/>
-  </g>
-  <path d="M752 330 Q830 300 908 330" stroke="#ffd7a1" stroke-width="2" fill="none" stroke-dasharray="4 6" opacity=".8"/>
-</svg>`;
-}
-
 type Scene = (p: string) => string;
 
 const scenes: Record<string, Scene> = {
@@ -114,5 +88,5 @@ const scenes: Record<string, Scene> = {
 export function scene(name: keyof typeof scenes | string, label: string): string {
   const p = 's' + uid++;
   const body = (scenes[name] ?? scenes.long)(p);
-  return `<svg viewBox="0 0 600 380" role="img" aria-label="${label}">${body}</svg>`;
+  return `<svg class="phosphor" viewBox="0 0 600 380" role="img" aria-label="${label}">${body}</svg>`;
 }

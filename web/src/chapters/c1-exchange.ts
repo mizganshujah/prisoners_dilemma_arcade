@@ -3,6 +3,8 @@ import { esc, onAct } from '../ui/dom.ts';
 import { stepsBar, strategyMinis, deeper } from './kit.ts';
 import { points } from '../engine/match.ts';
 import type { Move } from '../engine/types.ts';
+import { outcome } from '../ui/outcome.ts';
+import { feel } from '../ui/sound.ts';
 
 const STRANGERS = [
   { name: 'A courier in a grey coat', fills: 0.6 },
@@ -77,8 +79,9 @@ export const exchange: Chapter = {
         const next = STRANGERS[log.length];
         el.innerHTML = `${steps}<div class="grid2"><div class="panel">
           <h3>${done ? 'The last stranger leaves' : `Stranger ${log.length + 1} of ${STRANGERS.length}`}</h3>
+          ${log.length ? outcome('exchange', log[log.length - 1].you, log[log.length - 1].them) : ''}
           ${done ? `<p>You made ${total} points from six swaps.</p>` : `<p class="muted">${esc(next.name)} sets a briefcase on the hood of the car.</p>`}
-          ${done ? '' : `<div class="row"><button class="big coop" data-act="swap" data-arg="C">Fill my case</button><button class="big def" data-act="swap" data-arg="D">Leave it empty</button></div>`}
+          ${done ? '' : `<div class="row"><button class="big coop" data-act="swap" data-arg="C">Fill my case <kbd>C</kbd></button><button class="big def" data-act="swap" data-arg="D">Leave it empty <kbd>D</kbd></button></div>`}
           <div class="spacer"></div>
           <div class="ledger">${log.map((r, i) => `<span class="who">#${i + 1}</span><span>You <span class="mv ${r.you}">${r.you}</span> · they <span class="mv ${r.them}">${r.them}</span> → <b>${points(r.you, r.them)}</b></span>`).join('')}</div>
           ${done ? `<div class="spacer"></div><button class="primary" data-act="next">Think it through</button>` : ''}
@@ -116,8 +119,10 @@ export const exchange: Chapter = {
       swap: (m) => {
         const s = STRANGERS[log.length];
         if (!s) return;
-        log.push({ you: m as Move, them: Math.random() < s.fills ? 'C' : 'D', name: s.name });
+        const r = { you: m as Move, them: (Math.random() < s.fills ? 'C' : 'D') as Move, name: s.name };
+        log.push(r);
         render();
+        feel(el.querySelector('.panel'), r.you, r.them);
       },
       next: () => {
         step = 1;

@@ -87,17 +87,17 @@ export const tester: CoopFn = (my, opp) => {
 const T = (nice: boolean, retaliating: boolean, forgiving: boolean, clear: boolean) => ({ nice, retaliating, forgiving, clear });
 
 export const STRATEGIES: StrategyDef[] = [
-  { id: 'always-cooperate', name: 'Always Cooperate', color: '#7cf0c5', p: alwaysCooperate, traits: T(true, false, true, true) },
-  { id: 'always-defect', name: 'Always Defect', color: '#ff4d6d', p: alwaysDefect, traits: T(false, true, false, true) },
-  { id: 'tit-for-tat', name: 'Tit for Tat', color: '#4cc9ff', p: titForTat, traits: T(true, true, true, true) },
-  { id: 'tit-for-two-tats', name: 'Tit for Two Tats', color: '#8f9bff', p: titForTwoTats, traits: T(true, true, true, true) },
-  { id: 'grim-trigger', name: 'Grim Trigger', color: '#c22c4f', p: grimTrigger, traits: T(true, true, false, true) },
-  { id: 'pavlov', name: 'Pavlov', color: '#ffb454', p: pavlov, traits: T(true, true, true, false) },
-  { id: 'generous-tit-for-tat', name: 'Generous Tit for Tat', color: '#2fe0a0', p: generousTitForTat, traits: T(true, true, true, true) },
-  { id: 'joss', name: 'Joss', color: '#ff5fcf', p: joss, traits: T(false, true, false, false) },
-  { id: 'random', name: 'Random', color: '#9a93b5', p: random, traits: T(false, false, false, false) },
-  { id: 'suspicious-tit-for-tat', name: 'Suspicious Tit for Tat', color: '#5d7cff', p: suspiciousTitForTat, traits: T(false, true, true, true) },
-  { id: 'tester', name: 'Tester', color: '#ffd166', p: tester, traits: T(false, true, true, false) },
+  { id: 'always-cooperate', name: 'Always Cooperate', color: '#a6e3a1', p: alwaysCooperate, traits: T(true, false, true, true) },
+  { id: 'always-defect', name: 'Always Defect', color: '#e5484d', p: alwaysDefect, traits: T(false, true, false, true) },
+  { id: 'tit-for-tat', name: 'Tit for Tat', color: '#4cc2e8', p: titForTat, traits: T(true, true, true, true) },
+  { id: 'tit-for-two-tats', name: 'Tit for Two Tats', color: '#2aa198', p: titForTwoTats, traits: T(true, true, true, true) },
+  { id: 'grim-trigger', name: 'Grim Trigger', color: '#9e2a2b', p: grimTrigger, traits: T(true, true, false, true) },
+  { id: 'pavlov', name: 'Pavlov', color: '#e8d44d', p: pavlov, traits: T(true, true, true, false) },
+  { id: 'generous-tit-for-tat', name: 'Generous Tit for Tat', color: '#3fb950', p: generousTitForTat, traits: T(true, true, true, true) },
+  { id: 'joss', name: 'Joss', color: '#b98b5e', p: joss, traits: T(false, true, false, false) },
+  { id: 'random', name: 'Random', color: '#9aa0a6', p: random, traits: T(false, false, false, false) },
+  { id: 'suspicious-tit-for-tat', name: 'Suspicious Tit for Tat', color: '#3b6fd1', p: suspiciousTitForTat, traits: T(false, true, true, true) },
+  { id: 'tester', name: 'Tester', color: '#d6c79a', p: tester, traits: T(false, true, true, false) },
 ];
 
 export const byId = (id: string): StrategyDef => {

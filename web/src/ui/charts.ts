@@ -22,7 +22,7 @@ export function stackedArea(svg: SVGSVGElement, series: Series[], history: numbe
     const y = (v: number) => padT + (1 - v) * (H - padT - padB);
     let out = '';
     for (const t of [0, 0.25, 0.5, 0.75, 1]) {
-      out += `<line x1="${padL}" x2="${W - padR}" y1="${y(t)}" y2="${y(t)}" stroke="#2f2650" stroke-width="1"/>`;
+      out += `<line x1="${padL}" x2="${W - padR}" y1="${y(t)}" y2="${y(t)}" stroke="#1f3527" stroke-width="1"/>`;
       out += `<text x="${padL - 6}" y="${y(t) + 4}" text-anchor="end">${t * 100}%</text>`;
     }
     const step = gens > 100 ? 25 : gens > 40 ? 10 : 5;
@@ -38,9 +38,9 @@ export function stackedArea(svg: SVGSVGElement, series: Series[], history: numbe
     });
     for (const m of opts.marks ?? []) {
       if (m.g > upTo) continue;
-      out += `<line x1="${x(m.g)}" x2="${x(m.g)}" y1="${padT}" y2="${H - padB}" stroke="#f3eefc" stroke-dasharray="3 4" opacity="0.7"/>`;
+      out += `<line x1="${x(m.g)}" x2="${x(m.g)}" y1="${padT}" y2="${H - padB}" stroke="#c9f5d3" stroke-dasharray="3 4" opacity="0.7"/>`;
       const right = x(m.g) > W * 0.65;
-      out += `<text x="${x(m.g) + (right ? -6 : 6)}" y="${padT + 14}" text-anchor="${right ? 'end' : 'start'}" style="fill:#f3eefc;font-weight:600">${esc(m.text)}</text>`;
+      out += `<text x="${x(m.g) + (right ? -6 : 6)}" y="${padT + 14}" text-anchor="${right ? 'end' : 'start'}" style="fill:#c9f5d3;font-weight:600">${esc(m.text)}</text>`;
     }
     svg.innerHTML = out;
   };
@@ -84,7 +84,7 @@ export function lineChart(svg: SVGSVGElement, lines: { color: string; values: nu
     let out = '';
     for (const t of [0, 0.5, 1]) {
       const v = lo + t * span;
-      out += `<line x1="${padL}" x2="${W - padR}" y1="${y(v)}" y2="${y(v)}" stroke="#2f2650"/><text x="${padL - 6}" y="${y(v) + 4}" text-anchor="end">${esc(fy(v))}</text>`;
+      out += `<line x1="${padL}" x2="${W - padR}" y1="${y(v)}" y2="${y(v)}" stroke="#1f3527"/><text x="${padL - 6}" y="${y(v) + 4}" text-anchor="end">${esc(fy(v))}</text>`;
     }
     const fx = opts.xLabel ?? ((i: number) => String(i));
     const every = Math.ceil(n / 7);
