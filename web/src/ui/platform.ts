@@ -53,18 +53,18 @@ function wall() {
     out += `<polygon points="${p.map((q) => q.map(f).join(',')).join(' ')}" fill="${col}" stroke="#d9d6c0" stroke-opacity=".35"/>`;
     const [x1, y1] = pt((a + b) / 2, 0.5);
     const size = 4 + 34 * ((a + b) / 2);
-    out += `<text x="${f(x1)}" y="${f(y1)}" text-anchor="middle" font-family="Barlow Condensed" font-weight="600" font-size="${f(size)}" fill="#e9e3c8" opacity=".8" transform="skewY(${f(-26 + 10 * a)})" transform-origin="${f(x1)} ${f(y1)}">${txt}</text>`;
+    out += `<text x="${f(x1)}" y="${f(y1)}" text-anchor="middle" font-family="Orbitron" font-weight="700" font-size="${f(size * 0.7)}" fill="#e9e3c8" opacity=".8" transform="skewY(${f(-26 + 10 * a)})" transform-origin="${f(x1)} ${f(y1)}">${txt}</text>`;
   }
   return out;
 }
 
 function sign() {
   const t = 0.5, c = ceil(t);
-  const w = 330, h = 40, x = c.l + (c.r - c.l) * 0.5 - w / 2;
+  const w = 420, h = 40, x = c.l + (c.r - c.l) * 0.64 - w / 2;
   return `<line x1="${f(x + 20)}" y1="${f(c.y)}" x2="${f(x + 20)}" y2="${f(c.y + 30)}" stroke="#111" stroke-width="3"/><line x1="${f(x + w - 20)}" y1="${f(c.y)}" x2="${f(x + w - 20)}" y2="${f(c.y + 30)}" stroke="#111" stroke-width="3"/>
     <rect x="${f(x)}" y="${f(c.y + 30)}" width="${f(w)}" height="${h}" fill="#0c0d0c" stroke="#3a3c38"/>
-    <text x="${f(x + 16)}" y="${f(c.y + 58)}" font-family="Barlow Condensed" font-weight="600" font-size="22" fill="#ecece0">LONG GAME AVENUE</text>
-    <text x="${f(x + w - 16)}" y="${f(c.y + 58)}" text-anchor="end" font-family="Barlow Condensed" font-size="18" fill="#b9e46c">7 STOPS →</text>`;
+    <text x="${f(x + 16)}" y="${f(c.y + 58)}" font-family="Orbitron" font-weight="700" font-size="17" fill="#ecece0" letter-spacing="1">LONG GAME AVENUE</text>
+    <text x="${f(x + w - 16)}" y="${f(c.y + 58)}" text-anchor="end" font-family="Orbitron" font-size="14" fill="#b9e46c">7 STOPS →</text>`;
 }
 
 export function platformScene(): string {

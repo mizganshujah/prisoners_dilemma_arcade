@@ -1,6 +1,6 @@
 import './style.css';
 import { init, onSave, totalStars, isDone } from './ui/state.ts';
-import { hubView } from './views/hub.ts';
+import { hubView, retune } from './views/hub.ts';
 import { codexView } from './views/codex.ts';
 import { libraryView } from './views/library.ts';
 import { labView, labOpen } from './views/lab.ts';
@@ -45,6 +45,7 @@ onSave(() => {
   if (s) s.textContent = `★ ${totalStars()}`;
 });
 function bootFx() {
+  retune();
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   app.classList.remove('site-on');
   void app.offsetWidth;

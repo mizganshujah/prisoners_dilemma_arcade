@@ -1,6 +1,7 @@
 // The opening: one move against a stranger, a game you are destined to lose.
 // Then the tube switches off and the site switches on.
 import { play } from './sound.ts';
+import { staticLayer } from './static.ts';
 
 const SEEN = 'long-game-intro';
 
@@ -32,6 +33,15 @@ export function runIntro(onDone: () => void) {
     <div class="opts"><button data-m="C">SHARE <kbd>C</kbd></button><button data-m="D">STEAL <kbd>D</kbd></button></div></div>
     <button class="skip">skip ›</button></div>`;
   document.body.append(el);
+  // the set warms up out of pure static, then settles into a faint hiss with glitches
+  const tube = el.querySelector<HTMLElement>('.tube')!;
+  const fuzz = staticLayer(tube, { base: 1, className: 'tv' });
+  tube.classList.add('tuning');
+  window.setTimeout(() => {
+    fuzz.level(0.14, 900);
+    tube.classList.remove('tuning');
+  }, reduce ? 0 : 250);
+  fuzz.every(2200, 4200, 160, 0.55);
   const l1 = el.querySelector<HTMLElement>('.line1')!;
   const l2 = el.querySelector<HTMLElement>('.line2')!;
   const opts = el.querySelector<HTMLElement>('.opts')!;
@@ -46,8 +56,9 @@ export function runIntro(onDone: () => void) {
     timers.forEach(clearTimeout);
     removeEventListener('keydown', onKey);
     play('off');
-    el.classList.add('off');
-    later(520, () => {
+    fuzz.level(1, 220);
+    later(240, () => el.classList.add('off'));
+    later(760, () => {
       el.classList.add('gone');
       onDone();
       later(500, () => el.remove());
@@ -57,6 +68,7 @@ export function runIntro(onDone: () => void) {
   const choose = (m: 'C' | 'D') => {
     if (opts.hidden) return;
     opts.hidden = true;
+    fuzz.burst(260, 0.85);
     // the stranger always steals: that is the point
     figs[1].outerHTML = figure('#ff5b57');
     if (m === 'C') {

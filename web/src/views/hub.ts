@@ -5,6 +5,17 @@ import { esc, starsHtml } from '../ui/dom.ts';
 import { progress, isDone, totalStars } from '../ui/state.ts';
 import { STRATEGIES } from '../engine/strategies.ts';
 import { labOpen } from './lab.ts';
+import { staticLayer, type StaticLayer } from '../ui/static.ts';
+
+let tunedIn = false;
+let currentTv: StaticLayer | null = null;
+
+/** Run the "tuning in" effect on the home picture (used when the opening game hands over). */
+export function retune() {
+  if (!currentTv || !currentTv.el.isConnected) return;
+  currentTv.level(1);
+  window.setTimeout(() => currentTv?.level(0, 1400), 160);
+}
 
 export function hubView(el: HTMLElement) {
   const next = CHAPTERS.findIndex((c, i) => isOpen(i) && !isDone(c.id));
@@ -44,4 +55,14 @@ export function hubView(el: HTMLElement) {
       <a class="panel ${lab ? '' : 'dim'}" href="${lab ? '#lab' : '#journey'}" style="text-decoration:none;color:inherit"><p class="kicker">Lab ${lab ? '' : '· opens after stop 3'}</p><h3>Run your own experiments</h3><p class="small muted">Tournaments, evolution with noise and mutation, and a machine that learns to cooperate.</p></a>
       <a class="panel" href="#library" style="text-decoration:none;color:inherit"><p class="kicker">Library</p><h3>Keep studying</h3><p class="small muted">The key concepts, and the papers, books and courses behind every chapter.</p></a>
     </div></section>`;
+  // the picture tunes in out of static, then glitches now and then; the phone screen breaks up too
+  const platform = el.querySelector<HTMLElement>('.platform')!;
+  const tv = staticLayer(platform, { base: tunedIn ? 0 : 1, w: 200, h: 120, className: 'scene-static' });
+  if (!tunedIn) window.setTimeout(() => tv.level(0, 1400), 120);
+  tunedIn = true;
+  tv.every(8000, 15000, 220, 0.4);
+  currentTv = tv;
+  const lcd = el.querySelector<HTMLElement>('.lcd')!;
+  const snow = staticLayer(lcd, { w: 64, h: 52, dark: [29, 42, 20], light: [176, 198, 150], className: 'lcd-static' });
+  snow.every(3500, 7500, 420, 0.95);
 }
