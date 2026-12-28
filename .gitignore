@@ -1,2 +1,4 @@
 build/
 *.rbxlx.lock
+node_modules/
+dist/

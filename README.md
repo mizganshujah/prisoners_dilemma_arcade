@@ -80,6 +80,36 @@ The model slowly forgets old moves, so it reflects how people are playing *now*.
 ### Tournament mode
 **RUN TOURNAMENT** runs an Axelrod-style round-robin: every strategy plays every other strategy for 200 rounds, and the strategies are ranked by average points per round.
 
+## The Long Game (web edition)
+
+`web/` is a browser game hub about the evolution of cooperation, built with Vite and TypeScript, with no framework. There are seven chapters, and each one teaches a concept and then puts it in a new setting:
+
+| # | Chapter | Concept | What you do |
+|---|---------|---------|-------------|
+| 1 | Midnight Exchange | One-shot dilemma, dominance, Nash equilibrium | Swap sealed briefcases with strangers, then derive the equilibrium yourself |
+| 2 | The Silk Ledger | Repeated games, the shadow of the future | Trade with masked merchants and identify each one's hidden rule (probing costs gold) |
+| 3 | The Grand Tournament | Axelrod's tournament, his four properties | Design a strategy from four parameters and place in the top 3 |
+| 4 | The Island | Replicator dynamics | Predict how a colony of vampire bats evolves, then watch the population chart |
+| 5 | The Frontier | Network reciprocity (Nowak & May) | Place a few settlers on a grid so they take over the map |
+| 6 | The Static | Noise and generosity | Feel an echo feud, then tune forgiveness to win in a light storm and a heavy one |
+| 7 | The Long Game | Synthesis | Real-world cases (trenches, bats, arms control), plus a profile of your own play |
+
+Other parts of the site:
+
+- **Codex**: one card per strategy. Each card explains how the strategy thinks, how it plays against you, its weak spot and its origin, and shows the exact function the game runs. Cards unlock as you meet each strategy on the journey.
+- **Lab**: unlocks after chapter 7. It has a tournament sandbox, an evolution sandbox (noise, mutation), and a Q-learning agent that only learns to cooperate with Tit for Tat when it values the future.
+- **Library**: the key concepts, plus the papers, books and courses to study next.
+
+```bash
+cd web
+npm install
+npm run dev      # local dev server
+npm test         # engine tests (Vitest)
+npm run build    # static site in web/dist
+```
+
+The engine is in `web/src/engine`: strategies, matches, tournaments, replicator dynamics, the spatial grid, the Q-learner and player profiles. The chapters are in `web/src/chapters`.
+
 ## Project structure
 ```
 default.project.json            Rojo project file
