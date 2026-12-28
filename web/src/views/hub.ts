@@ -20,8 +20,8 @@ export function hubView(el: HTMLElement) {
         ? `Good. ${finished} of ${CHAPTERS.length} stops behind you.<br>Next stop: ${esc(target.title)}.`
         : 'End of the line. You know how cooperation wins now.<br>The Lab is open.';
   el.innerHTML = `<section class="platform">${platformScene()}
-      <div class="lead"><p class="kicker">Line 1 · Last train · ${finished}/${CHAPTERS.length} stops</p><h1>Nice guys finish first. Eventually.</h1>
-        <p>Every logical move says betray. Yet bats, soldiers, traders and computer programs all learned to cooperate. Ride seven stops to find out how, then open up the code that does it.</p>
+      <div class="lead"><p class="kicker">Line 1 · Last train · ${finished}/${CHAPTERS.length} stops</p><h1>Everyone loses the first game.</h1>
+        <p>The question is what happens next. Every logical move says betray, yet bats, soldiers, traders and computer programs all learned to cooperate. Ride seven stops to find out how, then open up the code that does it.</p>
         <div class="row"><a class="btn primary" href="#ch-${target.id}">${finished === 0 ? 'Board the train' : next >= 0 ? 'Next stop: ' + esc(target.title) : 'Ride again'}</a><a class="btn" href="#codex">Read the code</a></div>
         <div class="spacer"></div><div class="meter" role="progressbar" aria-label="Journey progress" aria-valuemin="0" aria-valuemax="${CHAPTERS.length}" aria-valuenow="${finished}"><i style="width:${(finished / CHAPTERS.length) * 100}%"></i></div>
         <p class="small" style="margin-top:6px;color:#9c9e8a">★ ${totalStars()} of ${CHAPTERS.length * 3}</p></div>
